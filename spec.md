@@ -25,13 +25,13 @@
 
 | Metric | Formula | Granularity (one row per) | Filters | Source |
 |---|---|---|---|---|
-| Revenue | SUM(sale_dollars), net of returns | store | selected period | sales.sale_dollars, sales.store_no, sales.ordered_on; store.store_name |
-| Units | SUM(bottles_sold), net of returns | store | selected period | sales.bottles_sold, sales.store_no, sales.ordered_on; store.store_name |
+| Revenue | SUM(sale_dollars), net of returns | store | selected period; selected county (default all) | sales.sale_dollars, sales.store_no, sales.ordered_on; store.store_name |
+| Units | SUM(bottles_sold), net of returns | store | selected period; selected county (default all) | sales.bottles_sold, sales.store_no, sales.ordered_on; store.store_name |
 | Vendor revenue by county | SUM(sale_dollars); keep the 5 highest per county | county and vendor | selected period | sales.sale_dollars, sales.vendor_number; vendor.vendor_name; store.county_fips; county.county_name |
 | Category share at store | store revenue in a vendor's category / total revenue of that vendor's category in the same county | county, vendor, category and store | selected period; lines with no category shown as "Uncategorized" | sales.sale_dollars, sales.vendor_number, sales.category_code, sales.store_no; category.category_name; store.county_fips |
 | Bottle size units | SUM(bottles_sold) | county and bottle size (mL) | selected period | sales.bottles_sold, sales.bottle_volume_ml; store.county_fips; county.county_name |
 | Quarterly store revenue | SUM(sale_dollars) | store and calendar quarter | complete quarters only; Q1 is compared with the previous year's Q4 | sales.sale_dollars, sales.ordered_on, sales.store_no |
-| Quarter-over-quarter percent change | (this quarter revenue - previous quarter revenue) / previous quarter revenue | store and quarter | previous quarter revenue must be above zero; otherwise shown as not available | derived from Quarterly store revenue |
+| Quarter-over-quarter percent change | (this quarter revenue - previous quarter revenue) / previous quarter revenue | store and quarter | previous quarter revenue must be at least $5,000 to be ranked; selected county (default all) | derived from Quarterly store revenue |
 | Quarter-over-quarter dollar change | this quarter revenue - previous quarter revenue | store and quarter | same as above | derived from Quarterly store revenue |
 
 ## Data sources
@@ -47,6 +47,25 @@ All confirmed by read-only queries. Database `prairie_spirits`, schema `public`.
 Data covers 2023-01-02 to 2026-10-30: 2,613 stores, 333 vendors, 99 counties, 48 categories.
 
 ## Screens and interactions
+
+Every screen has the time period filter: "Latest year" (default) or "All available data".
+
+### Screen 1: Best buyers (question 1)
+- **Shows:** the top 10 stores by revenue, and the top 10 stores by units (the follow-up).
+- **Filters:** time period; county (all counties by default). With a county selected, the top 10 are the top 10 stores within that county.
+
+### Screen 2: Vendors and category shares (question 2)
+- **Shows:** the top 5 vendors by revenue in the selected county, and for a selected vendor, the share of each product category that goes to each store in that county (the follow-up).
+- **Filters:** time period; county (required, one county at a time, no "all counties" option; defaults to Polk, the county with the most revenue); vendor (defaults to the top vendor in the selected county).
+
+### Screen 3: Bottle sizes (question 3)
+- **Shows:** units sold by bottle size (mL) in the selected county, ranked, with the top-selling size highlighted.
+- **Filters:** time period; county (required, one county at a time, defaults to Polk).
+
+### Screen 4: Growth and shrinkage (question 4)
+- **Shows:** the top 10 stores that grew the most and the top 10 that shrank the most, as a percentage change in revenue from the previous quarter, with the dollar change beside each (the follow-up).
+- **Filters:** time period (decides which quarters appear in the picker: "Latest year" lists Q4 2025 to Q3 2026; "All available data" lists every complete quarter since Q1 2023); quarter picker (one quarter at a time, defaults to the most recent complete quarter, Q3 2026); county (all counties by default).
+- **Small-store rule:** only stores with at least $5,000 of revenue in the previous quarter are ranked. Smaller stores still appear on the other screens.
 
 ## Acceptance criteria
 
