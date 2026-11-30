@@ -86,3 +86,11 @@ All values below are for "Latest year" (2025-10-01 to 2026-09-30), net of return
 - **AC-12** (all questions): Given Latest year, when any screen loads, then no sales dated after 2026-09-30 are counted; given All available data, then sales from 2023-01-02 onward are included and October 2026 is still excluded.
 
 ## Out of scope
+
+- No forecasting or sales targets for next year.
+- No profit or margin figures. The dashboard reports sales dollars and bottles only. (The database has cost and retail price per bottle, so an estimated gross margin could be a later addition.)
+- No store contact details. Stores are identified by name and county.
+- No data before January 2023 or after September 2026.
+- No exporting to Excel or PDF.
+- No box for viewers to type SQL.
+- No competitor or market-share data. The dashboard covers Prairie States Spirits' own sales only.
