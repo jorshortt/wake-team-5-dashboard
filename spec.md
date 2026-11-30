@@ -82,6 +82,7 @@ All values below are for "Latest year" (2025-10-01 to 2026-09-30), net of return
 - **AC-9** (question 4): Given Latest year, all counties and the quarter Q3 2026, when Screen 4 loads, then the top grower is NEWTON QUICKSTOP / NEWTON at +539.3% ($5,287.16 to $33,799.13, +$28,511.97), and the top shrinker is HY-VEE FAST AND FRESH #5 (7584) / URBANDALE at -99.4% ($20,536.10 to $124.50, -$20,411.60).
 - **AC-10** (question 4): Given Q3 2026 and all counties, when Screen 4 loads, then 1,892 stores are eligible for ranking, and no store with less than $5,000 of revenue in Q2 2026 appears in either list.
 - **AC-11** (question 4): Given Latest year, when the quarter picker opens, then it lists Q4 2025, Q1 2026, Q2 2026 and Q3 2026, and Q4 2025 is compared with Q3 2025.
+- **AC-13** (question 2): Given Latest year, Polk and the vendor DIAGEO AMERICAS, when Screen 2 loads, then its top category is CANADIAN WHISKIES at $5,203,003.44, and the stores' shares of it are HY-VEE #3 / BDI / DES MOINES 19.76% ($1,028,350.02), CENTRAL CITY 2 13.23% ($688,611.74), and HY-VEE FOOD STORE / URBANDALE 5.36% ($278,926.68).
 - **AC-12** (all questions): Given Latest year, when any screen loads, then no sales dated after 2026-09-30 are counted; given All available data, then sales from 2023-01-02 onward are included and October 2026 is still excluded.
 
 ## Out of scope
