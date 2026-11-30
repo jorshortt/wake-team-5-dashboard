@@ -1,11 +1,11 @@
-# Project: <dashboard name>
+# Project: Prairie States Spirits Sales Dashboard
 
-<One sentence: who the dashboard is for and the decision it helps them make.>
+A dashboard for Justin Martin, VP of Sales at Prairie States Spirits, to decide which Iowa retailers and products to prioritize in next year's sales strategy.
 
 | | |
 |---|---|
-| Stakeholder | <name and role, from the brief> |
-| Database | `<your database>` on the course server |
+| Stakeholder | Justin Martin, VP of Sales |
+| Database | `prairie_spirits` on the course server |
 | Spec | `spec.md` (the source of truth for what to build) |
 | Design | `design.md` (each screen as drawn, and the style rules) |
 | Plan | `ROADMAP.md` for phases; GitHub Issues for tasks |
