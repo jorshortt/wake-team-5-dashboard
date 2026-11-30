@@ -21,7 +21,30 @@
 
 ## Metric definitions
 
+**Time periods.** "Latest year" is the last four complete quarters, currently Q4 2025 to Q3 2026 (2025-10-01 to 2026-09-30). The partial quarter at the end of the data (October 2026) is excluded. "All available data" is 2023-01-02 to the last complete quarter. **Returns** (lines with negative dollars and bottles) stay in as negatives, so every figure is net.
+
+| Metric | Formula | Granularity (one row per) | Filters | Source |
+|---|---|---|---|---|
+| Revenue | SUM(sale_dollars), net of returns | store | selected period | sales.sale_dollars, sales.store_no, sales.ordered_on; store.store_name |
+| Units | SUM(bottles_sold), net of returns | store | selected period | sales.bottles_sold, sales.store_no, sales.ordered_on; store.store_name |
+| Vendor revenue by county | SUM(sale_dollars); keep the 5 highest per county | county and vendor | selected period | sales.sale_dollars, sales.vendor_number; vendor.vendor_name; store.county_fips; county.county_name |
+| Category share at store | store revenue in a vendor's category / total revenue of that vendor's category in the same county | county, vendor, category and store | selected period; lines with no category shown as "Uncategorized" | sales.sale_dollars, sales.vendor_number, sales.category_code, sales.store_no; category.category_name; store.county_fips |
+| Bottle size units | SUM(bottles_sold) | county and bottle size (mL) | selected period | sales.bottles_sold, sales.bottle_volume_ml; store.county_fips; county.county_name |
+| Quarterly store revenue | SUM(sale_dollars) | store and calendar quarter | complete quarters only; Q1 is compared with the previous year's Q4 | sales.sale_dollars, sales.ordered_on, sales.store_no |
+| Quarter-over-quarter percent change | (this quarter revenue - previous quarter revenue) / previous quarter revenue | store and quarter | previous quarter revenue must be above zero; otherwise shown as not available | derived from Quarterly store revenue |
+| Quarter-over-quarter dollar change | this quarter revenue - previous quarter revenue | store and quarter | same as above | derived from Quarterly store revenue |
+
 ## Data sources
+
+All confirmed by read-only queries. Database `prairie_spirits`, schema `public`. Every sales line joins to a store, vendor and county; 26 lines have no category.
+
+- **sales** (one row per product line on one invoice): ordered_on, store_no, vendor_number, category_code, bottle_volume_ml, bottles_sold, sale_dollars
+- **store**: store_no, store_name, county_fips
+- **county**: county_fips, county_name
+- **vendor**: vendor_number, vendor_name
+- **category**: category_code, category_name
+
+Data covers 2023-01-02 to 2026-10-30: 2,613 stores, 333 vendors, 99 counties, 48 categories.
 
 ## Screens and interactions
 
