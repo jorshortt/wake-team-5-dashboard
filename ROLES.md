@@ -37,10 +37,12 @@ One row per person. The same role may appear on more than one row.
 
 | Name | GitHub username | Role |
 |---|---|---|
-| Jordan Shortt | jorshortt | The Captain |
-| Sam Trout | strout2003 | The Closer |
+| Jordan Shortt | jorshortt | Delivery Lead |
+| Alicia Allen | allea26 | Spec Lead |
+| Sean Jones | seanj2508 | Design Lead |
 | Sean Jones | seanj2508 | Data Lead |
-| Alicia Allen | allea26 | Strategist Lead |
+| Sam Trout | strout2003 | Design Lead |
+| Sam Trout | strout2003 | Pitch Lead |
 
 ## Side quests
 
