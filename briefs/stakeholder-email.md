@@ -8,9 +8,9 @@ The annual meeting led by Justin Martin, our VP of Sales, will occur on December
 
 1. Which stores are our best buyers by revenue and by units?
 2. What vendors are most popular by county and revenue?
-3. Considering product categories from each vendor, what shares end up at each retail store across the counties?
-4. Which bottle volume (mL) sells more in different counties?
-5. Which stores have the most growth and shrinkage to determine which are buying more from us and which have bought less (by quarter and percentage-wise)?
+   - Considering product categories from each vendor, what shares end up at each retail store across the counties?
+3. Which bottle volume (mL) sells more in different counties?
+4. Which stores have the most growth and shrinkage to determine which are buying more from us and which have bought less (by quarter and percentage-wise)?
 
 As our VP of Sales, Mr. Martin has a very busy schedule, so please ensure our dashboard is easy to understand and can be followed along within the allotted time for the meeting.
 
