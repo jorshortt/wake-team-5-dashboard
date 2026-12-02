@@ -12,8 +12,19 @@ dashboard is finished, the team makes the look its own in Make it yours
 
 ## Screens
 
-<One text wireframe per screen, with the framed question each section
-answers and the chart chosen for it. Drawn with `/dashkit:design`.>
+### Chart choices
+
+| Screen | Framed question | Chart | Why | Headline tiles (each against a comparison) |
+|---|---|---|---|---|
+| 1. Best buyers | Q1: top 10 stores by revenue | Horizontal ranked bars, largest at top | Ranking items by size | Top store's revenue vs. the top-10 average; top 10's share of total revenue vs. prior year; stores in selection |
+| 1. Best buyers | Q1 follow-up: top 10 stores by units | Second horizontal ranked bars, same screen | Ranking by size, in bottles | Top store's units vs. the top-10 average |
+| 2. Vendors | Q2: top 5 vendors by revenue in a county | Horizontal ranked bars | Ranking by size | Top vendor's revenue vs. the 5-vendor average; top 5's share of the county's revenue vs. prior year |
+| 2. Vendors | Q2 follow-up: each category's share going to each store | Percent bars for one category at a time (category dropdown, defaults to the vendor's top category), with a table for exact values | Shares of a whole: store shares of a category sum to 100% | Vendor's revenue in the county; its top category's share vs. its average |
+| 3. Bottle sizes | Q3: bottle size that sells the most units in a county | Horizontal ranked bars, top size in the accent color | Ranking by size, top highlighted | Top size's units vs. second place; top size's share of county units |
+| 4. Growth and shrinkage | Q4: top 10 growers and top 10 shrinkers (% change) | Two horizontal ranked bar charts, growers in the accent color, shrinkers in red | Ranking by size; red for a loss | Stores eligible for ranking; top grower's % change; top shrinker's % change |
+| 4. Growth and shrinkage | Q4 follow-up: dollar change per store | Table beside the bars (store, % change, dollar change) | Exact values someone will look up | Net dollar change across the listed stores |
+
+<Text wireframes, one per screen, go below this table. Drawn with `/dashkit:design`.>
 
 ---
 
