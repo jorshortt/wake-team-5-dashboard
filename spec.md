@@ -23,6 +23,8 @@
 
 **Time periods.** "Latest year" is the last four complete quarters, currently Q4 2025 to Q3 2026 (2025-10-01 to 2026-09-30). The partial quarter at the end of the data (October 2026) is excluded. "All available data" is 2023-01-02 to the last complete quarter. **Returns** (lines with negative dollars and bottles) stay in as negatives, so every figure is net.
 
+**Stores.** Stores are counted and ranked by store number, and the screen displays the store name. 56 store names are shared by 117 different stores, so grouping by name would merge separate stores.
+
 | Metric | Formula | Granularity (one row per) | Filters | Source |
 |---|---|---|---|---|
 | Revenue | SUM(sale_dollars), net of returns | store | selected period; selected county (default all) | sales.sale_dollars, sales.store_no, sales.ordered_on; store.store_name |
@@ -81,7 +83,7 @@ Every screen has the time period filter: "Latest year" (default) or "All availab
 ### Screen 4: Growth and shrinkage (question 4)
 - **Shows:** the top 10 stores that grew the most and the top 10 that shrank the most, as a percentage change in revenue from the previous quarter, with the dollar change beside each (the follow-up).
 - **Filters:** time period (decides which quarters appear in the picker: "Latest year" lists Q4 2025 to Q3 2026; "All available data" lists every complete quarter since Q1 2023); quarter picker (one quarter at a time, defaults to the most recent complete quarter, Q3 2026); county (all counties by default).
-- **Small-store rule:** only stores with at least $5,000 of revenue in the previous quarter are ranked. Smaller stores still appear on the other screens.
+- **Small-store rule:** only stores with at least $5,000 of revenue in the previous quarter are ranked. Stores with no sales in the selected quarter are not ranked. Smaller stores still appear on the other screens.
 
 ## Acceptance criteria
 
@@ -96,7 +98,7 @@ All values below are for "Latest year" (2025-10-01 to 2026-09-30), net of return
 - **AC-7** (question 2): Given Screen 2, when no county is selected, then no vendor list is shown and the page asks for a county; there is no "all counties" option.
 - **AC-8** (question 3): Given Latest year and Polk selected, when Screen 3 loads, then the top-selling bottle size is 750 mL at 2,153,874 units, followed by 1000 mL at 1,049,799 and 100 mL at 985,258.
 - **AC-9** (question 4): Given Latest year, all counties and the quarter Q3 2026, when Screen 4 loads, then the top grower is NEWTON QUICKSTOP / NEWTON at +539.3% ($5,287.16 to $33,799.13, +$28,511.97), and the top shrinker is HY-VEE FAST AND FRESH #5 (7584) / URBANDALE at -99.4% ($20,536.10 to $124.50, -$20,411.60).
-- **AC-10** (question 4): Given Q3 2026 and all counties, when Screen 4 loads, then 1,892 stores are eligible for ranking, and no store with less than $5,000 of revenue in Q2 2026 appears in either list.
+- **AC-10** (question 4): Given Q3 2026 and all counties, when Screen 4 loads, then 1,904 stores are eligible for ranking, and no store with less than $5,000 of revenue in Q2 2026 appears in either list.
 - **AC-11** (question 4): Given Latest year, when the quarter picker opens, then it lists Q4 2025, Q1 2026, Q2 2026 and Q3 2026, and Q4 2025 is compared with Q3 2025.
 - **AC-13** (question 2): Given Latest year, Polk and the vendor DIAGEO AMERICAS, when Screen 2 loads, then its top category is CANADIAN WHISKIES at $5,203,003.44, and the stores' shares of it are HY-VEE #3 / BDI / DES MOINES 19.76% ($1,028,350.02), CENTRAL CITY 2 13.23% ($688,611.74), and HY-VEE FOOD STORE / URBANDALE 5.36% ($278,926.68).
 - **AC-12** (all questions): Given Latest year, when any screen loads, then no sales dated after 2026-09-30 are counted; given All available data, then sales from 2023-01-02 onward are included and October 2026 is still excluded.
