@@ -34,6 +34,22 @@
 | Quarter-over-quarter percent change | (this quarter revenue - previous quarter revenue) / previous quarter revenue | store and quarter | previous quarter revenue must be at least $5,000 to be ranked; selected county (default all) | derived from Quarterly store revenue |
 | Quarter-over-quarter dollar change | this quarter revenue - previous quarter revenue | store and quarter | same as above | derived from Quarterly store revenue |
 
+**Headline comparisons (added in Issue #30).** Each tile on a screen is shown against a comparison. "Prior year" means, for "Latest year", the same four quarters one year earlier (2024-10-01 to 2025-09-30) with the same county filter; for "All available data" there is no prior year and the tile shows "n/a". All figures are net of returns.
+
+| Figure | Formula | Screen |
+|---|---|---|
+| Top-10 average revenue; top-10 average units | average of the 10 listed stores' revenue (or units) | 1 |
+| Top-10 share of revenue | revenue of the 10 highest stores / revenue of all stores in the selection; the prior-year value uses that year's own top 10 | 1 |
+| Stores in selection | count of stores with a sales line in the period and county | 1 |
+| 5-vendor average revenue | average of the 5 listed vendors' revenue in the county | 2 |
+| Top-5 share of county revenue | revenue of the 5 highest vendors / revenue of all vendors in the county; prior-year value uses that year's own top 5 | 2 |
+| Vendor revenue in county | SUM(sale_dollars) for the selected vendor in the selected county; also for the prior year | 2 |
+| Top category share vs average | the top category's revenue / the vendor's revenue in the county, compared with 100% / the number of categories the vendor sells in that county | 2 |
+| Top size lead over 2nd place | units of the top bottle size - units of the second | 3 |
+| Top size share of units | units of the top size / all units in the county; also for the prior year | 3 |
+| Prior-quarter change | the same store's percent change in the previous quarter; "n/a" if it had no revenue the quarter before that | 4 |
+| Net dollar change | sum of the dollar change of the 20 listed stores (10 growers and 10 shrinkers) | 4 |
+
 ## Data sources
 
 All confirmed by read-only queries. Database `prairie_spirits`, schema `public`. Every sales line joins to a store, vendor and county; 26 lines have no category.
@@ -56,7 +72,7 @@ Every screen has the time period filter: "Latest year" (default) or "All availab
 
 ### Screen 2: Vendors and category shares (question 2)
 - **Shows:** the top 5 vendors by revenue in the selected county, and for a selected vendor, the share of each product category that goes to each store in that county (the follow-up).
-- **Filters:** time period; county (required, one county at a time, no "all counties" option; defaults to Polk, the county with the most revenue); vendor (defaults to the top vendor in the selected county).
+- **Filters:** time period; county (required, one county at a time, no "all counties" option; defaults to Polk, the county with the most revenue); vendor (defaults to the top vendor in the selected county); category (defaults to the selected vendor's top category in the selected county).
 
 ### Screen 3: Bottle sizes (question 3)
 - **Shows:** units sold by bottle size (mL) in the selected county, ranked, with the top-selling size highlighted.
@@ -84,6 +100,13 @@ All values below are for "Latest year" (2025-10-01 to 2026-09-30), net of return
 - **AC-11** (question 4): Given Latest year, when the quarter picker opens, then it lists Q4 2025, Q1 2026, Q2 2026 and Q3 2026, and Q4 2025 is compared with Q3 2025.
 - **AC-13** (question 2): Given Latest year, Polk and the vendor DIAGEO AMERICAS, when Screen 2 loads, then its top category is CANADIAN WHISKIES at $5,203,003.44, and the stores' shares of it are HY-VEE #3 / BDI / DES MOINES 19.76% ($1,028,350.02), CENTRAL CITY 2 13.23% ($688,611.74), and HY-VEE FOOD STORE / URBANDALE 5.36% ($278,926.68).
 - **AC-12** (all questions): Given Latest year, when any screen loads, then no sales dated after 2026-09-30 are counted; given All available data, then sales from 2023-01-02 onward are included and October 2026 is still excluded.
+- **AC-14** (question 1, tiles): Given Latest year and all counties, when Screen 1 loads, then the top 10 stores by revenue average $6,084,139.96 (top store $13,435,462.77 vs that average); the top 10 hold 14.6% of total revenue ($60,841,399.59 of $417,853,316.54) vs 14.5% in the prior year ($62,889,493.05 of $432,419,289.55, that year's own top 10); 2,260 stores have sales in the selection; and the top 10 stores by units average 329,877 bottles (top store 695,287).
+- **AC-15** (question 2, tiles): Given Latest year and Polk, when Screen 2 loads, then the 5 vendors average $11,221,809.94 (top vendor $19,789,950.42); the top 5 hold 57.3% of Polk revenue ($56,109,049.68 of $97,921,341.59) vs 54.4% in the prior year; and DIAGEO AMERICAS earned $19,789,950.42 in Polk vs $20,248,687.54 in the prior year (-2.3%).
+- **AC-16** (question 2, category tile): Given Latest year, Polk and DIAGEO AMERICAS, then its top category CANADIAN WHISKIES is 26.3% of its Polk revenue ($5,203,003.44 of $19,789,950.42) vs an average category share of 3.3% (100% / 30 categories).
+- **AC-17** (question 2, dropdown): Given Latest year, Polk and DIAGEO AMERICAS, when Screen 2 loads, then the category dropdown defaults to CANADIAN WHISKIES.
+- **AC-18** (question 3, tiles): Given Latest year and Polk, when Screen 3 loads, then 750 mL leads 1000 mL by 1,104,075 units (2,153,874 vs 1,049,799) and holds 31.7% of Polk's 6,787,564 units, vs 31.5% in the prior year (2,174,023 of 6,896,813).
+- **AC-19** (question 4, tiles): Given Q3 2026 and all counties, when Screen 4 loads, then HY-VEE FAST AND FRESH #5 (7584) / URBANDALE shows +13.7% for Q2 2026 ($18,061.67 to $20,536.10) beside its -99.4%; NEWTON QUICKSTOP / NEWTON shows n/a (no Q1 2026 revenue); and the 20 listed stores net -$2,680.81 (growers +$434,336.78, shrinkers -$437,017.59).
+- **AC-20** (all questions): Given All available data, when any "vs prior year" tile loads, then it shows "n/a".
 
 ## Out of scope
 
