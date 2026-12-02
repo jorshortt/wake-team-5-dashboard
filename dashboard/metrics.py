@@ -95,3 +95,76 @@ def store_units(engine: sqlalchemy.Engine, period: str, county: str | None = Non
     all counties.
     """
     return _store_total(engine, "s.bottles_sold", "units", period, county)
+
+
+def prior_period_bounds(period: str) -> tuple[date, date] | None:
+    """The same four quarters one year earlier, or None when there is no prior year.
+
+    "Latest year" compares with 2024-10-01 to 2025-09-30. "All available data"
+    has no prior year, so its "vs prior year" tiles show "n/a".
+    """
+    if period == LATEST_YEAR:
+        return (date(2024, 10, 1), date(2025, 9, 30))
+    if period == ALL_DATA:
+        return None
+    raise ValueError(f"Unknown period {period!r}; choose one of {PERIODS}")
+
+
+# One row per store for a date range; the top-10 pieces are added up from it.
+_TILE_SQL = """
+    WITH per_store AS (
+        SELECT s.store_no,
+               SUM(s.sale_dollars) AS revenue,
+               SUM(s.bottles_sold) AS units
+        FROM sales s
+        JOIN store st ON st.store_no = s.store_no
+        JOIN county c ON c.county_fips = st.county_fips
+        WHERE s.ordered_on BETWEEN :start AND :end
+          AND (CAST(:county AS text) IS NULL OR c.county_name = :county)
+        GROUP BY s.store_no
+    ), top_rev AS (SELECT revenue FROM per_store ORDER BY revenue DESC LIMIT 10),
+       top_units AS (SELECT units FROM per_store ORDER BY units DESC LIMIT 10)
+    SELECT (SELECT SUM(revenue) FROM top_rev) AS top10_revenue,
+           (SELECT MAX(revenue) FROM top_rev) AS top_store_revenue,
+           (SELECT SUM(revenue) FROM per_store) AS total_revenue,
+           (SELECT COUNT(*) FROM per_store) AS stores_in_selection,
+           (SELECT AVG(units) FROM top_units) AS top10_avg_units,
+           (SELECT MAX(units) FROM top_units) AS top_store_units
+"""
+
+
+def store_tiles(engine: sqlalchemy.Engine, period: str, county: str | None = None) -> pd.DataFrame:
+    """The Screen 1 tile figures in one row, net of returns.
+
+    Columns: top10_avg_revenue, top_store_revenue, top10_revenue, total_revenue,
+    top10_share, stores_in_selection, top10_avg_units, top_store_units, and the
+    prior-year pieces prior_top10_revenue, prior_total_revenue, prior_top10_share.
+    The prior-year columns are empty (n/a) for "All available data". The prior
+    year uses its own top 10 stores. `county=None` means all counties.
+    """
+    start, end = period_bounds(period)
+    cur = read_sql(engine, _TILE_SQL, {"start": start, "end": end, "county": county}).iloc[0]
+
+    top10 = cur["top10_revenue"]
+    total = cur["total_revenue"]
+    out = {
+        "top10_avg_revenue": top10 / 10 if pd.notna(top10) else None,
+        "top_store_revenue": cur["top_store_revenue"],
+        "top10_revenue": top10,
+        "total_revenue": total,
+        "top10_share": top10 / total if pd.notna(top10) and total else None,
+        "stores_in_selection": cur["stores_in_selection"],
+        "top10_avg_units": cur["top10_avg_units"],
+        "top_store_units": cur["top_store_units"],
+        "prior_top10_revenue": None,
+        "prior_total_revenue": None,
+        "prior_top10_share": None,
+    }
+    prior = prior_period_bounds(period)
+    if prior is not None:
+        p = read_sql(engine, _TILE_SQL, {"start": prior[0], "end": prior[1], "county": county}).iloc[0]
+        out["prior_top10_revenue"] = p["top10_revenue"]
+        out["prior_total_revenue"] = p["total_revenue"]
+        if pd.notna(p["top10_revenue"]) and p["total_revenue"]:
+            out["prior_top10_share"] = p["top10_revenue"] / p["total_revenue"]
+    return pd.DataFrame([out])

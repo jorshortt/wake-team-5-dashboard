@@ -114,3 +114,68 @@ def test_ac12_period_bounds(engine):
             {"first": dt.date.fromisoformat(first_day)},
         )
         assert total == pytest.approx(float(independent), abs=0.01)
+
+
+# Independent answers for the Screen 1 tiles, written with their own dates.
+_TOP10_SHARE = """
+    WITH t AS (
+        SELECT s.store_no, SUM(s.sale_dollars) AS rev
+        FROM sales s
+        JOIN store st ON st.store_no = s.store_no
+        JOIN county c ON c.county_fips = st.county_fips
+        WHERE s.ordered_on BETWEEN :start AND :end
+          AND (CAST(:county AS text) IS NULL OR c.county_name = :county)
+        GROUP BY s.store_no
+    ), top AS (SELECT rev FROM t ORDER BY rev DESC LIMIT 10)
+    SELECT (SELECT SUM(rev) FROM top) AS top10, (SELECT SUM(rev) FROM t) AS total
+"""
+
+
+def test_ac14_store_tiles(engine):
+    tiles = metrics.store_tiles(engine, LATEST).iloc[0]
+    assert round(float(tiles["top10_avg_revenue"]), 2) == 6084139.96
+    assert round(float(tiles["top_store_revenue"]), 2) == 13435462.77
+    assert round(float(tiles["top10_share"]) * 100, 1) == 14.6
+    assert round(float(tiles["prior_top10_share"]) * 100, 1) == 14.5
+    assert round(float(tiles["top10_revenue"]), 2) == 60841399.59
+    assert round(float(tiles["total_revenue"]), 2) == 417853316.54
+    assert round(float(tiles["prior_top10_revenue"]), 2) == 62889493.05
+    assert round(float(tiles["prior_total_revenue"]), 2) == 432419289.55
+    assert int(tiles["stores_in_selection"]) == 2260
+    assert round(float(tiles["top10_avg_units"])) == 329877
+    assert int(tiles["top_store_units"]) == 695287
+
+    # Reconcile the share against an independent query, this year and last.
+    for col, start, end in [
+        ("top10_share", "2025-10-01", "2026-09-30"),
+        ("prior_top10_share", "2024-10-01", "2025-09-30"),
+    ]:
+        row = read_sql(
+            engine,
+            _TOP10_SHARE,
+            {"start": dt.date.fromisoformat(start), "end": dt.date.fromisoformat(end), "county": None},
+        ).iloc[0]
+        assert float(tiles[col]) == pytest.approx(float(row["top10"]) / float(row["total"]), abs=1e-9)
+
+
+def test_ac14_store_tiles_county_filter(engine):
+    tiles = metrics.store_tiles(engine, LATEST, "POLK").iloc[0]
+    row = read_sql(
+        engine,
+        _TOP10_SHARE,
+        {"start": dt.date(2025, 10, 1), "end": dt.date(2026, 9, 30), "county": "POLK"},
+    ).iloc[0]
+    assert float(tiles["top10_share"]) == pytest.approx(float(row["top10"]) / float(row["total"]), abs=1e-9)
+    stores = metrics.store_revenue(engine, LATEST, "POLK")
+    assert int(tiles["stores_in_selection"]) == len(stores)
+
+
+def test_ac20_prior_year_na(engine):
+    assert metrics.prior_period_bounds(LATEST) == (dt.date(2024, 10, 1), dt.date(2025, 9, 30))
+    assert metrics.prior_period_bounds(ALL_DATA) is None
+    tiles = metrics.store_tiles(engine, ALL_DATA).iloc[0]
+    assert pd.isna(tiles["prior_top10_share"])
+    assert pd.isna(tiles["prior_top10_revenue"])
+    assert pd.isna(tiles["prior_total_revenue"])
+    # The current-period tiles still work.
+    assert int(tiles["stores_in_selection"]) > 0
