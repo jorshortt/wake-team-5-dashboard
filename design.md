@@ -24,7 +24,89 @@ dashboard is finished, the team makes the look its own in Make it yours
 | 4. Growth and shrinkage | Q4: top 10 growers and top 10 shrinkers (% change) | Two horizontal ranked bar charts, growers in the accent color, shrinkers in red | Ranking by size; red for a loss | Stores eligible for ranking; top grower's % change; top shrinker's % change |
 | 4. Growth and shrinkage | Q4 follow-up: dollar change per store | Table beside the bars (store, % change, dollar change) | Exact values someone will look up | Net dollar change across the listed stores |
 
-<Text wireframes, one per screen, go below this table. Drawn with `/dashkit:design`.>
+### Screen 1: Best buyers
+
+```
++-- Sidebar ------+  Takeaway: HY-VEE #3 / BDI / DES MOINES is our best buyer at $13.4M
+| Time period     |
+|  (o) Latest year|  [ Top store revenue ] [ Top 10 share of revenue ] [ Stores in selection ]
+|  ( ) All data   |  [ $13,435,463       ] [ 31.2%                   ] [ 2,613              ]
+| County          |  [ vs top-10 average ] [ vs prior year           ] [ vs all stores      ]
+|  [ All       v ]|
++-----------------+  Headline: Ten stores bought $X of our revenue
+                     Caption: Revenue (net of returns), <period>, <county>
+                     Q1: Which 10 stores are our best buyers by total revenue?
+                     Chart: horizontal ranked bars, largest at top (store name, $)
+
+                     Headline: The top 10 stores bought X bottles
+                     Caption: Units (bottles, net of returns), <period>, <county>
+                     Q1 follow-up: Which 10 stores are our best buyers by units?
+                     Chart: horizontal ranked bars, largest at top (store name, bottles)
+```
+
+### Screen 2: Vendors and category shares
+
+```
++-- Sidebar ------+  Takeaway: In Polk, DIAGEO AMERICAS leads vendors with $19.8M
+| Time period     |
+|  (o) Latest year|  [ Top vendor revenue ] [ Top 5 share of county ] [ Vendor revenue in county ]
+|  ( ) All data   |  [ $19,789,950        ] [ 47.0%                 ] [ $19,789,950             ]
+| County (one)    |  [ vs 5-vendor avg    ] [ vs prior year         ] [ vs prior year           ]
+|  [ Polk      v ]|
+| Vendor          |  Headline: Five vendors earn $X in Polk
+|  [ DIAGEO    v ]|  Caption: Revenue (net of returns), <period>, <county>
+| Category        |  Q2: Which 5 vendors have the highest revenue in each county?
+|  [ CANADIAN  v ]|  Chart: horizontal ranked bars, largest at top (vendor name, $)
++-----------------+
+                     Headline: Three stores take 38% of DIAGEO's Canadian whiskies in Polk
+                     Caption: Share of the vendor's category revenue in <county>, <period>
+                     Q2 follow-up: For each vendor, what share of its revenue in each
+                       category goes to each store?
+                     Chart: horizontal percent bars of the top stores for the chosen
+                       category (shares sum to 100%), plus a table of exact values
+                       (store, share, $)
+                     No county chosen: a note asks for a county (no all-counties option)
+```
+
+### Screen 3: Bottle sizes
+
+```
++-- Sidebar ------+  Takeaway: 750 mL is the best-selling bottle size in Polk
+| Time period     |
+|  (o) Latest year|  [ Top size units ] [ Top size share of units ] [ Top size lead over #2 ]
+|  ( ) All data   |  [ 2,153,874      ] [ 5X.X%                   ] [ +1,104,075            ]
+| County (one)    |  [ vs 2nd place   ] [ vs prior year           ] [ vs 2nd place          ]
+|  [ Polk      v ]|
++-----------------+  Headline: 750 mL sells 2.2M bottles, twice any other size
+                     Caption: Units (bottles), <period>, <county>
+                     Q3: Which bottle size (mL) sells the most units in each county?
+                     Chart: horizontal ranked bars, largest at top, top size in the
+                       accent color, others gray (size in mL, bottles)
+```
+
+### Screen 4: Growth and shrinkage
+
+```
++-- Sidebar ------+  Takeaway: Newton Quickstop grew most in Q3 2026; Hy-Vee Fast and Fresh #5 fell most
+| Time period     |
+|  (o) Latest year|  [ Stores ranked ] [ Top grower % change ] [ Top shrinker % change ]
+|  ( ) All data   |  [ 1,892         ] [ +539.3%             ] [ -99.4%                ]
+| Quarter         |  [ of all stores ] [ vs prior quarter    ] [ vs prior quarter      ]
+|  [ Q3 2026   v ]|
+| County          |  Headline: Ten stores grew by up to +539.3% in Q3 2026
+|  [ All       v ]|  Caption: Revenue % change vs the previous quarter, <county>,
++-----------------+    stores with $5,000+ in the previous quarter
+                     Q4: Which 10 stores grew the most?
+                     Chart: horizontal ranked bars, accent color (store, % change)
+
+                     Headline: Ten stores shrank by up to -99.4% in Q3 2026
+                     Q4: Which 10 stores shrank the most?
+                     Chart: horizontal ranked bars, red (store, % change)
+
+                     Headline: Growers added $X, shrinkers lost $Y
+                     Q4 follow-up: By how many dollars did each store change?
+                     Table: store, % change, $ change (growers and shrinkers)
+```
 
 ---
 
