@@ -168,3 +168,38 @@ def store_tiles(engine: sqlalchemy.Engine, period: str, county: str | None = Non
         if pd.notna(p["top10_revenue"]) and p["total_revenue"]:
             out["prior_top10_share"] = p["top10_revenue"] / p["total_revenue"]
     return pd.DataFrame([out])
+
+
+# ---------------------------------------------------------------------------
+# Screen 2: vendors in a county (Issue #14). A county is always required; the
+# vendor comes from the sales line itself, not from the item table.
+# ---------------------------------------------------------------------------
+
+def top_vendors(
+    engine: sqlalchemy.Engine, period: str, county: str, limit: int = 5
+) -> pd.DataFrame:
+    """The highest-revenue vendors in one county, net of returns, highest first.
+
+    Columns: vendor_number, vendor_name, revenue. `county` is required (there
+    is no all-counties view). `limit` defaults to the top 5.
+    """
+    raise NotImplementedError("Issue #14")
+
+
+def vendor_tiles(
+    engine: sqlalchemy.Engine,
+    period: str,
+    county: str,
+    vendor_number: str | None = None,
+) -> pd.DataFrame:
+    """The Screen 2 tile figures in one row, net of returns.
+
+    Columns: top5_avg_revenue, top_vendor_revenue, top5_revenue,
+    county_revenue, top5_share, vendor_number, vendor_name, vendor_revenue,
+    prior_top5_revenue, prior_county_revenue, prior_top5_share,
+    prior_vendor_revenue, vendor_change_pct (a fraction, so -0.023 is -2.3%).
+    `vendor_number=None` means the county's top vendor. The prior-year columns
+    are empty (n/a) for "All available data"; the prior year uses its own
+    top 5 vendors.
+    """
+    raise NotImplementedError("Issue #14")
