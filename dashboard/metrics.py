@@ -336,6 +336,8 @@ def bottle_size_tiles(engine: sqlalchemy.Engine, period: str, county: str) -> pd
             out["lead_units"] = top["units"] - second["units"]
         prior = prior_period_bounds(period)
         if prior is not None:
+            # The prior-year share follows this year's top size, so the two
+            # percentages on the tile compare the same bottle size.
             old = _county_bottle_sizes(engine, prior[0], prior[1], county)
             out["prior_county_units"] = old["units"].sum() if len(old) else None
             out["prior_top_units"] = _units_of_size(old, top["bottle_volume_ml"])
