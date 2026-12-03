@@ -274,3 +274,24 @@ def vendor_tiles(
             out["prior_vendor_revenue"] = old["vendor_revenue"]
             out["vendor_change_pct"] = (cur["vendor_revenue"] - old["vendor_revenue"]) / old["vendor_revenue"]
     return pd.DataFrame([out])
+
+
+def bottle_size_units(engine: sqlalchemy.Engine, period: str, county: str) -> pd.DataFrame:
+    """Units sold by bottle size in one county, net of returns, highest first.
+
+    Columns: bottle_volume_ml, units. `county` is required (one county at a
+    time). Lines are never counted by invoice_id; units add up bottles_sold.
+    """
+    raise NotImplementedError("Issue #17")
+
+
+def bottle_size_tiles(engine: sqlalchemy.Engine, period: str, county: str) -> pd.DataFrame:
+    """The Screen 3 tile figures in one row, net of returns.
+
+    Columns: top_size_ml, top_units, second_size_ml, second_units,
+    lead_units (top minus second), county_units, top_share (a fraction, so
+    0.317 is 31.7%), prior_top_units, prior_county_units, prior_top_share.
+    The prior-year columns are for the same bottle size and are empty (n/a)
+    for "All available data".
+    """
+    raise NotImplementedError("Issue #17")
