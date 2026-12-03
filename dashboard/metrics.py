@@ -345,3 +345,107 @@ def bottle_size_tiles(engine: sqlalchemy.Engine, period: str, county: str) -> pd
             if out["prior_top_units"] is not None and out["prior_county_units"]:
                 out["prior_top_share"] = out["prior_top_units"] / out["prior_county_units"]
     return pd.DataFrame([out])
+
+
+# ---------------------------------------------------------------------------
+# Screen 2 follow-up: each store's share of a vendor's categories (Issue #16).
+# Categories are grouped by the sales line's category_code; lines with no code
+# show as "Uncategorized". Vendor and category come from the sales line itself.
+# ---------------------------------------------------------------------------
+
+_CATEGORY_STORE_SQL = """
+    WITH per_store AS (
+        SELECT s.category_code, s.store_no, SUM(s.sale_dollars) AS store_revenue
+        FROM sales s
+        JOIN store st ON st.store_no = s.store_no
+        JOIN county c ON c.county_fips = st.county_fips
+        WHERE s.ordered_on BETWEEN :start AND :end
+          AND c.county_name = :county
+          AND s.vendor_number = :vendor
+        GROUP BY s.category_code, s.store_no
+    ), per_category AS (
+        SELECT category_code, SUM(store_revenue) AS category_revenue
+        FROM per_store
+        GROUP BY category_code
+    )
+    SELECT :vendor AS vendor_number,
+           ps.category_code,
+           COALESCE(cat.category_name, 'Uncategorized') AS category_name,
+           ps.store_no, st.store_name,
+           ps.store_revenue,
+           pc.category_revenue,
+           ps.store_revenue / NULLIF(pc.category_revenue, 0) AS share
+    FROM per_store ps
+    JOIN per_category pc ON pc.category_code IS NOT DISTINCT FROM ps.category_code
+    JOIN store st ON st.store_no = ps.store_no
+    LEFT JOIN category cat ON cat.category_code = ps.category_code
+    ORDER BY pc.category_revenue DESC, category_name, ps.store_revenue DESC, st.store_name
+"""
+
+
+def _default_vendor(engine, start: date, end: date, county: str) -> str | None:
+    top = _county_vendors(engine, start, end, county, limit=1)
+    return str(top.iloc[0]["vendor_number"]) if len(top) else None
+
+
+def category_store_shares(
+    engine: sqlalchemy.Engine,
+    period: str,
+    county: str,
+    vendor_number: str | None = None,
+) -> pd.DataFrame:
+    """Each store's share of every product category for one vendor in one county.
+
+    Net of returns. Columns: vendor_number, category_code, category_name,
+    store_no, store_name, store_revenue, category_revenue, share (a fraction,
+    so 0.1976 is 19.76%). The shares of one category add up to 100% across the
+    county's stores. Categories come highest-revenue first, and stores within a
+    category highest first. `vendor_number=None` means the county's top vendor.
+    """
+    start, end = period_bounds(period)
+    vendor = str(vendor_number) if vendor_number is not None else _default_vendor(engine, start, end, county)
+    if vendor is None:
+        return pd.DataFrame(columns=[
+            "vendor_number", "category_code", "category_name", "store_no",
+            "store_name", "store_revenue", "category_revenue", "share",
+        ])
+    params = {"start": start, "end": end, "county": county, "vendor": vendor}
+    return read_sql(engine, _CATEGORY_STORE_SQL, params)
+
+
+def category_tiles(
+    engine: sqlalchemy.Engine,
+    period: str,
+    county: str,
+    vendor_number: str | None = None,
+) -> pd.DataFrame:
+    """The Screen 2 category tile figures in one row, net of returns.
+
+    Columns: vendor_number, vendor_name, top_category_name, top_category_revenue,
+    vendor_revenue (the vendor's revenue in the county), top_category_share
+    (a fraction, so 0.263 is 26.3%), category_count, average_category_share
+    (1 / category_count). `vendor_number=None` means the county's top vendor.
+    Empty values when the vendor has no sales there.
+    """
+    start, end = period_bounds(period)
+    vendor = str(vendor_number) if vendor_number is not None else _default_vendor(engine, start, end, county)
+    out = {
+        "vendor_number": vendor, "vendor_name": None,
+        "top_category_name": None, "top_category_revenue": None,
+        "vendor_revenue": None, "top_category_share": None,
+        "category_count": 0, "average_category_share": None,
+    }
+    shares = category_store_shares(engine, period, county, vendor)
+    if len(shares):
+        cats = shares.groupby("category_name", sort=False)["category_revenue"].first()
+        total = cats.sum()
+        vendors = _county_vendors(engine, start, end, county)
+        match = vendors[vendors["vendor_number"].astype(str) == vendor]
+        out["vendor_name"] = match.iloc[0]["vendor_name"] if len(match) else None
+        out["top_category_name"] = cats.index[0]
+        out["top_category_revenue"] = cats.iloc[0]
+        out["vendor_revenue"] = total
+        out["top_category_share"] = cats.iloc[0] / total if total else None
+        out["category_count"] = len(cats)
+        out["average_category_share"] = 1 / len(cats)
+    return pd.DataFrame([out])
