@@ -276,13 +276,35 @@ def vendor_tiles(
     return pd.DataFrame([out])
 
 
+_BOTTLE_SIZE_SQL = """
+    SELECT s.bottle_volume_ml, SUM(s.bottles_sold) AS units
+    FROM sales s
+    JOIN store st ON st.store_no = s.store_no
+    JOIN county c ON c.county_fips = st.county_fips
+    WHERE s.ordered_on BETWEEN :start AND :end
+      AND c.county_name = :county
+    GROUP BY s.bottle_volume_ml
+    ORDER BY units DESC, s.bottle_volume_ml
+"""
+
+
+def _county_bottle_sizes(engine, start: date, end: date, county: str) -> pd.DataFrame:
+    return read_sql(engine, _BOTTLE_SIZE_SQL, {"start": start, "end": end, "county": county})
+
+
 def bottle_size_units(engine: sqlalchemy.Engine, period: str, county: str) -> pd.DataFrame:
     """Units sold by bottle size in one county, net of returns, highest first.
 
     Columns: bottle_volume_ml, units. `county` is required (one county at a
     time). Lines are never counted by invoice_id; units add up bottles_sold.
     """
-    raise NotImplementedError("Issue #17")
+    start, end = period_bounds(period)
+    return _county_bottle_sizes(engine, start, end, county)
+
+
+def _units_of_size(sizes: pd.DataFrame, size_ml) -> float | None:
+    row = sizes[sizes["bottle_volume_ml"] == size_ml]
+    return row.iloc[0]["units"] if len(row) else None
 
 
 def bottle_size_tiles(engine: sqlalchemy.Engine, period: str, county: str) -> pd.DataFrame:
@@ -294,4 +316,29 @@ def bottle_size_tiles(engine: sqlalchemy.Engine, period: str, county: str) -> pd
     The prior-year columns are for the same bottle size and are empty (n/a)
     for "All available data".
     """
-    raise NotImplementedError("Issue #17")
+    start, end = period_bounds(period)
+    sizes = _county_bottle_sizes(engine, start, end, county)
+    out = {
+        "top_size_ml": None, "top_units": None,
+        "second_size_ml": None, "second_units": None, "lead_units": None,
+        "county_units": None, "top_share": None,
+        "prior_top_units": None, "prior_county_units": None, "prior_top_share": None,
+    }
+    if len(sizes):
+        top = sizes.iloc[0]
+        out["top_size_ml"], out["top_units"] = top["bottle_volume_ml"], top["units"]
+        out["county_units"] = sizes["units"].sum()
+        if out["county_units"]:
+            out["top_share"] = top["units"] / out["county_units"]
+        if len(sizes) > 1:
+            second = sizes.iloc[1]
+            out["second_size_ml"], out["second_units"] = second["bottle_volume_ml"], second["units"]
+            out["lead_units"] = top["units"] - second["units"]
+        prior = prior_period_bounds(period)
+        if prior is not None:
+            old = _county_bottle_sizes(engine, prior[0], prior[1], county)
+            out["prior_county_units"] = old["units"].sum() if len(old) else None
+            out["prior_top_units"] = _units_of_size(old, top["bottle_volume_ml"])
+            if out["prior_top_units"] is not None and out["prior_county_units"]:
+                out["prior_top_share"] = out["prior_top_units"] / out["prior_county_units"]
+    return pd.DataFrame([out])
