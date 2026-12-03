@@ -243,6 +243,8 @@ def vendor_tiles(
     are empty (n/a) for "All available data"; the prior year uses its own
     top 5 vendors.
     """
+    if vendor_number is not None:
+        vendor_number = str(vendor_number)  # the database keeps vendor numbers as text
     start, end = period_bounds(period)
     cur = _vendor_year(_county_vendors(engine, start, end, county), vendor_number)
 
