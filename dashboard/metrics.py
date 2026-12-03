@@ -175,6 +175,27 @@ def store_tiles(engine: sqlalchemy.Engine, period: str, county: str | None = Non
 # vendor comes from the sales line itself, not from the item table.
 # ---------------------------------------------------------------------------
 
+# Revenue per vendor in one county for a date range, net of returns. A `limit`
+# of NULL means every vendor.
+_VENDOR_REVENUE_SQL = """
+    SELECT s.vendor_number, v.vendor_name, SUM(s.sale_dollars) AS revenue
+    FROM sales s
+    JOIN vendor v ON v.vendor_number = s.vendor_number
+    JOIN store st ON st.store_no = s.store_no
+    JOIN county c ON c.county_fips = st.county_fips
+    WHERE s.ordered_on BETWEEN :start AND :end
+      AND c.county_name = :county
+    GROUP BY s.vendor_number, v.vendor_name
+    ORDER BY revenue DESC, v.vendor_name
+    LIMIT :limit
+"""
+
+
+def _county_vendors(engine, start: date, end: date, county: str, limit: int | None = None):
+    params = {"start": start, "end": end, "county": county, "limit": limit}
+    return read_sql(engine, _VENDOR_REVENUE_SQL, params)
+
+
 def top_vendors(
     engine: sqlalchemy.Engine, period: str, county: str, limit: int = 5
 ) -> pd.DataFrame:
@@ -183,7 +204,27 @@ def top_vendors(
     Columns: vendor_number, vendor_name, revenue. `county` is required (there
     is no all-counties view). `limit` defaults to the top 5.
     """
-    raise NotImplementedError("Issue #14")
+    start, end = period_bounds(period)
+    return _county_vendors(engine, start, end, county, limit)
+
+
+def _vendor_year(vendors: pd.DataFrame, vendor_number: str | None) -> dict:
+    """Top-5 pieces and one vendor's revenue from a county's vendor list."""
+    top5 = vendors.head(5)["revenue"]
+    total = vendors["revenue"].sum()
+    chosen = vendor_number if vendor_number is not None else (
+        str(vendors.iloc[0]["vendor_number"]) if len(vendors) else None
+    )
+    row = vendors[vendors["vendor_number"].astype(str) == chosen] if chosen else vendors.iloc[0:0]
+    return {
+        "top5_revenue": top5.sum() if len(top5) else None,
+        "top5_avg_revenue": top5.mean() if len(top5) else None,
+        "county_revenue": total if len(vendors) else None,
+        "top_vendor_revenue": top5.iloc[0] if len(top5) else None,
+        "vendor_number": chosen,
+        "vendor_name": row.iloc[0]["vendor_name"] if len(row) else None,
+        "vendor_revenue": row.iloc[0]["revenue"] if len(row) else 0.0,
+    }
 
 
 def vendor_tiles(
@@ -202,4 +243,32 @@ def vendor_tiles(
     are empty (n/a) for "All available data"; the prior year uses its own
     top 5 vendors.
     """
-    raise NotImplementedError("Issue #14")
+    start, end = period_bounds(period)
+    cur = _vendor_year(_county_vendors(engine, start, end, county), vendor_number)
+
+    out = {
+        "top5_avg_revenue": cur["top5_avg_revenue"],
+        "top_vendor_revenue": cur["top_vendor_revenue"],
+        "top5_revenue": cur["top5_revenue"],
+        "county_revenue": cur["county_revenue"],
+        "top5_share": cur["top5_revenue"] / cur["county_revenue"] if cur["county_revenue"] else None,
+        "vendor_number": cur["vendor_number"],
+        "vendor_name": cur["vendor_name"],
+        "vendor_revenue": cur["vendor_revenue"],
+        "prior_top5_revenue": None,
+        "prior_county_revenue": None,
+        "prior_top5_share": None,
+        "prior_vendor_revenue": None,
+        "vendor_change_pct": None,
+    }
+    prior = prior_period_bounds(period)
+    if prior is not None:
+        old = _vendor_year(_county_vendors(engine, prior[0], prior[1], county), cur["vendor_number"])
+        out["prior_top5_revenue"] = old["top5_revenue"]
+        out["prior_county_revenue"] = old["county_revenue"]
+        if old["county_revenue"]:
+            out["prior_top5_share"] = old["top5_revenue"] / old["county_revenue"]
+        if old["vendor_revenue"]:
+            out["prior_vendor_revenue"] = old["vendor_revenue"]
+            out["vendor_change_pct"] = (cur["vendor_revenue"] - old["vendor_revenue"]) / old["vendor_revenue"]
+    return pd.DataFrame([out])
