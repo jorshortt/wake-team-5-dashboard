@@ -314,7 +314,8 @@ def bottle_size_tiles(engine: sqlalchemy.Engine, period: str, county: str) -> pd
     lead_units (top minus second), county_units, top_share (a fraction, so
     0.317 is 31.7%), prior_top_units, prior_county_units, prior_top_share.
     The prior-year columns are for the same bottle size and are empty (n/a)
-    for "All available data".
+    for "All available data", and when that size had no sales the year before.
+    A county with only one size has no second place, so its lead is empty too.
     """
     start, end = period_bounds(period)
     sizes = _county_bottle_sizes(engine, start, end, county)
