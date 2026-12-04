@@ -9,6 +9,7 @@ table, without the county join or the code in dashboard/metrics.py).
 """
 
 import json
+from pathlib import Path
 
 import pytest
 from streamlit.testing.v1 import AppTest
@@ -16,6 +17,8 @@ from streamlit.testing.v1 import AppTest
 from dashboard.metrics import read_sql
 
 from conftest import scalar
+
+APP = Path(__file__).resolve().parent.parent / "streamlit_app.py"
 
 # Latest year, written as a half-open range so the check does not share the
 # app's BETWEEN dates.
@@ -35,7 +38,7 @@ INDEPENDENT_TOP10 = """
 @pytest.fixture(scope="module")
 def screen1(engine):
     """The app as it first loads: Screen 1 with its default filters."""
-    app = AppTest.from_file("streamlit_app.py", default_timeout=120).run()
+    app = AppTest.from_file(str(APP), default_timeout=120).run()
     assert not app.exception, f"The app raised an error on load: {app.exception}"
     return app
 
