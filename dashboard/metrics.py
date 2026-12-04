@@ -348,6 +348,139 @@ def bottle_size_tiles(engine: sqlalchemy.Engine, period: str, county: str) -> pd
 
 
 # ---------------------------------------------------------------------------
+# Screen 4: quarter-over-quarter store growth and shrinkage (Issue #18).
+# Calendar quarters, complete quarters only (October 2026 is never reached).
+# Each quarter is compared with the one before it, so Q1 is compared with the
+# previous year's Q4. Only stores with at least $5,000 in the previous quarter
+# are ranked.
+# ---------------------------------------------------------------------------
+
+MIN_PREVIOUS_QUARTER_REVENUE = 5000
+_LAST_COMPLETE_QUARTER = (2026, 3)
+_FIRST_QUARTER = (2023, 1)
+
+
+def _quarter_label(year: int, q: int) -> str:
+    return f"Q{q} {year}"
+
+
+def _parse_quarter(label: str) -> tuple[int, int]:
+    try:
+        q, year = label.split()
+        if q[0] != "Q" or not 1 <= int(q[1:]) <= 4:
+            raise ValueError
+        return int(year), int(q[1:])
+    except (ValueError, IndexError):
+        raise ValueError(f"Unknown quarter {label!r}; expected a label like 'Q3 2026'") from None
+
+
+def _shift_quarter(year: int, q: int, by: int) -> tuple[int, int]:
+    index = year * 4 + (q - 1) + by
+    return index // 4, index % 4 + 1
+
+
+def quarter_choices(period: str) -> list[str]:
+    """The quarters the Screen 4 picker lists, oldest first.
+
+    "Latest year" lists its four quarters (Q4 2025 to Q3 2026); "All available
+    data" lists every complete quarter since Q1 2023.
+    """
+    start, end = period_bounds(period)
+    first = (start.year, (start.month - 1) // 3 + 1)
+    first = max(first, _FIRST_QUARTER)
+    quarters, cur = [], first
+    while cur <= _LAST_COMPLETE_QUARTER:
+        quarters.append(_quarter_label(*cur))
+        cur = _shift_quarter(*cur, 1)
+    return quarters
+
+
+def quarter_bounds(label: str) -> tuple[date, date]:
+    """First and last day (both included) of a quarter such as 'Q3 2026'."""
+    year, q = _parse_quarter(label)
+    first_month = 3 * (q - 1) + 1
+    last_month = first_month + 2
+    last_day = (date(year + (last_month == 12), last_month % 12 + 1, 1) - pd.Timedelta(days=1)).day
+    return date(year, first_month, 1), date(year, last_month, last_day)
+
+
+def previous_quarter_bounds(label: str) -> tuple[date, date]:
+    """The quarter before this one (Q1 looks back to the previous year's Q4)."""
+    year, q = _parse_quarter(label)
+    return quarter_bounds(_quarter_label(*_shift_quarter(year, q, -1)))
+
+
+# Revenue per store in the selected quarter, the one before, and the one before
+# that (only used for the "prior-quarter change" figure), net of returns.
+_QUARTERLY_SQL = """
+    SELECT st.store_no, st.store_name, c.county_name,
+           SUM(s.sale_dollars) FILTER (WHERE s.ordered_on BETWEEN :cur_start AND :cur_end) AS revenue,
+           SUM(s.sale_dollars) FILTER (WHERE s.ordered_on BETWEEN :prev_start AND :prev_end) AS previous_revenue,
+           SUM(s.sale_dollars) FILTER (WHERE s.ordered_on BETWEEN :old_start AND :old_end) AS older_revenue
+    FROM sales s
+    JOIN store st ON st.store_no = s.store_no
+    JOIN county c ON c.county_fips = st.county_fips
+    WHERE s.ordered_on BETWEEN :old_start AND :cur_end
+      AND (CAST(:county AS text) IS NULL OR c.county_name = :county)
+    GROUP BY st.store_no, st.store_name, c.county_name
+"""
+
+_QUARTERLY_COLUMNS = [
+    "store_no", "store_name", "county_name", "revenue", "previous_revenue",
+    "dollar_change", "pct_change", "prior_quarter_pct_change",
+]
+
+
+def quarterly_change(
+    engine: sqlalchemy.Engine, period: str, quarter: str, county: str | None = None
+) -> dict:
+    """Screen 4: the 10 biggest growers and 10 biggest shrinkers in a quarter.
+
+    Net of returns. `quarter` must be one of `quarter_choices(period)`;
+    `county=None` means all counties. Returns a dict with:
+      growers, shrinkers: DataFrames (10 rows each, biggest change first) with
+        store_no, store_name, county_name, revenue, previous_revenue,
+        dollar_change, pct_change (a fraction, so 5.393 is +539.3%) and
+        prior_quarter_pct_change (the same store's change in the quarter
+        before; empty, shown as n/a, with no revenue the quarter before that);
+      eligible_stores: how many stores qualify for ranking;
+      net_dollar_change: the dollar change of the 20 listed stores added up.
+    Only stores with at least $5,000 in the previous quarter and some revenue
+    in the selected quarter are ranked; ties are broken by store number.
+    """
+    if quarter not in quarter_choices(period):
+        raise ValueError(f"{quarter!r} is not a quarter of {period!r}: {quarter_choices(period)}")
+    cur = quarter_bounds(quarter)
+    prev = previous_quarter_bounds(quarter)
+    old = previous_quarter_bounds(_quarter_label(*_shift_quarter(*_parse_quarter(quarter), -1)))
+    df = read_sql(engine, _QUARTERLY_SQL, {
+        "cur_start": cur[0], "cur_end": cur[1],
+        "prev_start": prev[0], "prev_end": prev[1],
+        "old_start": old[0], "old_end": old[1],
+        "county": county,
+    })
+    for col in ("revenue", "previous_revenue", "older_revenue"):
+        df[col] = pd.to_numeric(df[col], errors="coerce")
+
+    eligible = df[(df["previous_revenue"] >= MIN_PREVIOUS_QUARTER_REVENUE) & df["revenue"].notna()].copy()
+    eligible["dollar_change"] = eligible["revenue"] - eligible["previous_revenue"]
+    eligible["pct_change"] = eligible["dollar_change"] / eligible["previous_revenue"]
+    older = eligible["older_revenue"].where(eligible["older_revenue"] > 0)
+    eligible["prior_quarter_pct_change"] = (eligible["previous_revenue"] - older) / older
+
+    growers = (eligible[eligible["pct_change"] > 0]
+               .sort_values(["pct_change", "store_no"], ascending=[False, True]).head(10))
+    shrinkers = (eligible[eligible["pct_change"] < 0]
+                 .sort_values(["pct_change", "store_no"], ascending=[True, True]).head(10))
+    growers = growers[_QUARTERLY_COLUMNS].reset_index(drop=True)
+    shrinkers = shrinkers[_QUARTERLY_COLUMNS].reset_index(drop=True)
+    return {
+        "growers": growers,
+        "shrinkers": shrinkers,
+        "eligible_stores": len(eligible),
+        "net_dollar_change": float(growers["dollar_change"].sum() + shrinkers["dollar_change"].sum()),
+    }
+
 # Screen 2 follow-up: each store's share of a vendor's categories (Issue #16).
 # Categories are grouped by the sales line's category_code; lines with no code
 # show as "Uncategorized". Vendor and category come from the sales line itself.
