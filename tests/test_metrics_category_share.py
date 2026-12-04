@@ -102,3 +102,41 @@ def test_uncategorized_lines_are_labelled(engine):
     shares = metrics.category_store_shares(engine, ALL_DATA, "POLK", DIAGEO)
     assert shares["category_name"].notna().all()
     assert (shares["category_name"] != "").all()
+
+
+INDEPENDENT_VENDOR_COUNTY = """
+    SELECT COUNT(DISTINCT s.category_code) AS codes,
+           SUM(s.sale_dollars) AS revenue
+    FROM sales s
+    WHERE s.ordered_on BETWEEN :start AND :end
+      AND s.vendor_number = :vendor
+      AND s.store_no IN (
+            SELECT st.store_no FROM store st
+            WHERE st.county_fips = (SELECT county_fips FROM county WHERE county_name = :county))
+"""
+
+
+def test_issue37_tile_groups_by_code_not_name(engine):
+    # Vendor 370 in Polk sells IMPORTED VODKAS under two codes (1032000 and
+    # 1032100). They are two categories, so the tile must not merge them.
+    t = metrics.category_tiles(engine, ALL_DATA, "POLK", "370").iloc[0]
+    expected = read_sql(
+        engine, INDEPENDENT_VENDOR_COUNTY,
+        {"start": "2023-01-02", "end": "2026-09-30", "county": "POLK", "vendor": "370"},
+    ).iloc[0]
+    assert round(float(t["vendor_revenue"]), 2) == round(float(expected["revenue"]), 2)
+    uncategorized = 1 if int(
+        read_sql(
+            engine,
+            "SELECT COUNT(*) AS n FROM sales s WHERE s.vendor_number = '370' AND s.category_code IS NULL "
+            "AND s.ordered_on BETWEEN '2023-01-02' AND '2026-09-30' AND s.store_no IN "
+            "(SELECT st.store_no FROM store st WHERE st.county_fips = "
+            "(SELECT county_fips FROM county WHERE county_name = 'POLK'))",
+            None,
+        ).iloc[0]["n"]
+    ) else 0
+    assert int(t["category_count"]) == int(expected["codes"]) + uncategorized
+    # both IMPORTED VODKAS codes are present in the store shares
+    shares = metrics.category_store_shares(engine, ALL_DATA, "POLK", "370")
+    vodka_codes = set(shares[shares["category_name"] == "IMPORTED VODKAS"]["category_code"].astype(str))
+    assert vodka_codes == {"1032000", "1032100"}
