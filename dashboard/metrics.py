@@ -570,15 +570,19 @@ def category_tiles(
     }
     shares = category_store_shares(engine, period, county, vendor)
     if len(shares):
-        cats = shares.groupby("category_name", sort=False)["category_revenue"].first()
-        total = cats.sum()
+        # One row per category code (shared names such as IMPORTED VODKAS can
+        # have two codes); lines with no code form one "Uncategorized" group.
+        cats = shares.groupby("category_code", sort=False, dropna=False).agg(
+            name=("category_name", "first"), revenue=("category_revenue", "first")
+        )
+        total = cats["revenue"].sum()
         vendors = _county_vendors(engine, start, end, county)
         match = vendors[vendors["vendor_number"].astype(str) == vendor]
         out["vendor_name"] = match.iloc[0]["vendor_name"] if len(match) else None
-        out["top_category_name"] = cats.index[0]
-        out["top_category_revenue"] = cats.iloc[0]
+        out["top_category_name"] = cats.iloc[0]["name"]
+        out["top_category_revenue"] = cats.iloc[0]["revenue"]
         out["vendor_revenue"] = total
-        out["top_category_share"] = cats.iloc[0] / total if total else None
+        out["top_category_share"] = cats.iloc[0]["revenue"] / total if total else None
         out["category_count"] = len(cats)
         out["average_category_share"] = 1 / len(cats)
     return pd.DataFrame([out])
