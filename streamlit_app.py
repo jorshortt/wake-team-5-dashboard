@@ -252,9 +252,14 @@ def bottle_sizes():
             "value": tiles["lead_units"], "kind": "count"}] if has_second else []),
     ])
 
-    lead = f", {charts.fmt(tiles['lead_units'], 'count')} more than {second}" if has_second else ""
+    # "Twice any other size" is only true when the top size sells at least double the runner-up.
+    if has_second and tiles["top_units"] >= 2 * tiles["second_units"]:
+        sells = f"{top} sells {tiles['top_units'] / 1e6:.1f}M bottles, twice any other size"
+    else:
+        lead = f", {charts.fmt(tiles['lead_units'], 'count')} more than {second}" if has_second else ""
+        sells = f"{top} sells {charts.fmt(tiles['top_units'], 'count')} bottles in {county}{lead}"
     charts.headline(
-        f"{top} sells {charts.fmt(tiles['top_units'], 'count')} bottles in {county}{lead}",
+        sells,
         selection_note("Units (bottles, net of returns)", PERIOD, county),
     )
     st.markdown("**Which bottle size (mL) sells the most units in each county?**")
