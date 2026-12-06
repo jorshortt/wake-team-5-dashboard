@@ -77,14 +77,26 @@ def ranked_bar(
     kind: str = "money",
     highlight: str | None = None,
     top: int = 10,
+    key: str | None = None,
+    key_word: str = "",
 ) -> go.Figure:
     """Items ranked by size: horizontal bars, largest at the top.
 
     The highlighted item (the largest, unless named) gets the accent color;
     the rest stay neutral. Each bar carries its value, so the chart needs no
     axis numbers or gridlines.
+
+    key: a column that tells items apart when two share a label (such as a
+    store number). Only those items get it added, as "NAME (store 2521)" with
+    key_word="store"; otherwise bars with one label would merge into one.
     """
     data = df.nlargest(top, value)
+    if key is not None:
+        shared = data[label].duplicated(keep=False)
+        tag = f" ({key_word} " if key_word else " ("
+        data = data.assign(**{label: data[label].where(
+            ~shared, data[label] + tag + data[key].astype(str) + ")"
+        )})
     focus = highlight if highlight is not None else data.iloc[0][label]
     colors = [ACCENT if item == focus else NEUTRAL for item in data[label]]
     d3 = _D3[_kind(kind, data[value].abs().max())]
