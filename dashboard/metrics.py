@@ -591,3 +591,39 @@ def category_tiles(
         out["category_count"] = len(cats)
         out["average_category_share"] = 1 / len(cats)
     return pd.DataFrame([out])
+
+
+# ---------------------------------------------------------------------------
+# Issue #25: the choices the county, vendor, and category pickers offer
+# ---------------------------------------------------------------------------
+
+def county_choices(engine: sqlalchemy.Engine) -> pd.DataFrame:
+    """The counties a viewer can pick, one row each, in alphabetical order.
+
+    Columns: county_name. Only real counties: there is no "all counties" row.
+    """
+    raise NotImplementedError("Issue #25")
+
+
+def vendor_choices(engine: sqlalchemy.Engine, period: str, county: str) -> pd.DataFrame:
+    """Every vendor with sales in one county and period, highest revenue first.
+
+    Net of returns. Columns: vendor_number, vendor_name, revenue. The first row
+    is the picker's default (the county's top vendor).
+    """
+    raise NotImplementedError("Issue #25")
+
+
+def category_choices(
+    engine: sqlalchemy.Engine,
+    period: str,
+    county: str,
+    vendor_number: str | None = None,
+) -> pd.DataFrame:
+    """Every category one vendor sells in one county and period, highest revenue first.
+
+    Net of returns. Columns: category_code, category_name, revenue. The first
+    row is the picker's default (the vendor's top category).
+    `vendor_number=None` means the county's top vendor.
+    """
+    raise NotImplementedError("Issue #25")
