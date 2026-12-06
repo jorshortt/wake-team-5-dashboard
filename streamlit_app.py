@@ -50,8 +50,8 @@ def best_buyers():
         return
 
     best = revenue.iloc[0]
-    st.markdown(
-        f"### {best['store_name']} is our best buyer at {charts.fmt(best['revenue'], 'money')}"
+    charts.headline(
+        f"{best['store_name']} is our best buyer at {charts.fmt(best['revenue'], 'money')}"
     )
     tiles = load_store_tiles(PERIOD, COUNTY).iloc[0]
     # "All available data" has no prior year: the share tile then has no comparison.
