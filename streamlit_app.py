@@ -208,7 +208,10 @@ def vendors():
                                        category_rows["category_code"].astype(str).tolist())
     picked_category = st.sidebar.selectbox(
         "Category", list(category_labels), key=f"category|{PERIOD}|{county_name}|{vendor_number}")
-    category_code = category_rows.iloc[list(category_labels).index(picked_category)]["category_code"]
+    # The picker returns a label; the row in the same position holds that category's real code
+    # (which is empty for sales lines with no category).
+    picked_row = list(category_labels).index(picked_category)
+    category_code = category_rows.iloc[picked_row]["category_code"]
 
     tiles = load_vendor_tiles(PERIOD, county_name, vendor_number).iloc[0]
     cat = load_category_tiles(PERIOD, county_name, vendor_number).iloc[0]
