@@ -58,7 +58,7 @@ dashboard is finished, the team makes the look its own in Make it yours
 | Category        |  Q2: Which 5 vendors have the highest revenue in each county?
 |  [ CANADIAN  v ]|  Chart: horizontal ranked bars, largest at top (vendor name, $)
 +-----------------+
-                     Headline: Three stores take 38.4% of DIAGEO AMERICAS's CANADIAN WHISKIES in Polk
+                     Headline: Three stores take 38.4% of DIAGEO AMERICAS' Canadian whiskies in Polk
                      Caption: Share of the vendor's category revenue in <county>, <period>
                      Q2 follow-up: For each vendor, what share of its revenue in each
                        category goes to each store?
@@ -143,7 +143,7 @@ change, with this file updated in the same commit.
 | Items ranked by size | Horizontal bars, largest at the top | `charts.ranked_bar` |
 | Change over time | A line | `charts.trend_line` |
 | Shares of a whole (up to five parts) | Horizontal bars of percentages, not a pie | `charts.ranked_bar(kind="percent")` |
-| Exact values someone will look up | A table | `st.dataframe` |
+| Exact values someone will look up | A table | `charts.table` |
 
 Anything else (a distribution, two measures against each other): agree on
 the chart with the team before building it, and add a row here.
@@ -162,6 +162,8 @@ the chart with the team before building it, and add a row here.
 
 - Money in whole dollars ($1,234), with cents under $10 ($5.65); counts
   with separators (1,234); percentages to one decimal (12.3%).
+- Tables of exact values keep cents ($1,028,350.02) and two-decimal
+  percents (19.76%): people come to a table to look up the exact figure.
 - Bars start at zero.
 
 ### Color

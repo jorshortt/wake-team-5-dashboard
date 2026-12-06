@@ -132,7 +132,9 @@ def vendors():
         return
 
     tiles = load_vendor_tiles(PERIOD, VENDOR_COUNTY, VENDOR).iloc[0]
-    cat = load_category_tiles(PERIOD, VENDOR_COUNTY, VENDOR).iloc[0]
+    # Pass the vendor number on, so the later loaders don't each look up the top vendor again.
+    vendor_number = tiles["vendor_number"]
+    cat = load_category_tiles(PERIOD, VENDOR_COUNTY, vendor_number).iloc[0]
     vendor = tiles["vendor_name"]
     charts.headline(
         f"In {county}, {top5.iloc[0]['vendor_name']} leads vendors with "
@@ -165,20 +167,26 @@ def vendors():
     st.markdown("**Which 5 vendors have the highest revenue in each county?**")
     charts.show(charts.ranked_bar(top5, "vendor_name", "revenue", kind="money", top=5))
 
-    stores = top_category_stores(load_category_store_shares(PERIOD, VENDOR_COUNTY, VENDOR))
-    category = stores.iloc[0]["category_name"]
+    shares = load_category_store_shares(PERIOD, VENDOR_COUNTY, vendor_number)
+    if shares.empty:
+        charts.nothing_to_show()
+        return
+    stores = top_category_stores(shares)
+    # Sentence case for the category; vendor names stay as they read on the bars.
+    category = str(stores.iloc[0]["category_name"]).capitalize()
+    owner = f"{vendor}'" if vendor.endswith("S") else f"{vendor}'s"
     lead = stores.head(3)
     count = {1: "One store takes", 2: "Two stores take", 3: "Three stores take"}[len(lead)]
     charts.headline(
-        f"{count} {charts.fmt(lead['share'].sum(), 'percent')} of {vendor}'s {category} in {county}",
-        selection_note(f"Share of {vendor}'s {category} revenue (net of returns)", PERIOD, county),
+        f"{count} {charts.fmt(lead['share'].sum(), 'percent')} of {owner} {category} in {county}",
+        selection_note(f"Share of {owner} {category} revenue (net of returns)", PERIOD, county),
     )
     st.markdown(
         "**For each vendor, what share of its revenue in each category goes to each store?**"
     )
     charts.show(charts.ranked_bar(stores, "store_name", "share", kind="percent",
                                     key="store_no", key_word="store"))
-    st.caption(f"Every {county} store that bought {vendor}'s {category}, with exact values")
+    st.caption(f"Every {county} store that bought {owner} {category}, with exact values")
     charts.table(
         stores[["store_name", "share", "store_revenue"]].rename(columns={
             "store_name": "Store", "share": "Share", "store_revenue": "Revenue ($)",
