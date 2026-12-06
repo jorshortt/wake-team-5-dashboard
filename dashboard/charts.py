@@ -67,7 +67,8 @@ def kpi_row(tiles: list[dict]) -> None:
     change against the comparison, same kind, written to the same precision
     as the value) and "versus" (what it is compared with, such as "vs last
     year"). A tile that names a comparison but has no delta shows "n/a"
-    against it, in gray.
+    against it, in gray. "neutral": True shows the delta in gray too, for a
+    comparison whose rise or fall is neither good nor bad news on its own.
     """
     for column, tile in zip(st.columns(len(tiles)), tiles):
         delta, color = None, "normal"
@@ -79,6 +80,8 @@ def kpi_row(tiles: list[dict]) -> None:
             delta = sign + _PY[precision].format(abs(float(tile["delta"])))
             if tile.get("versus"):
                 delta += f" {tile['versus']}"
+            if tile.get("neutral"):
+                color = "off"
         elif tile.get("versus"):
             delta, color = f"n/a {tile['versus']}", "off"
         column.metric(tile["label"], fmt(tile["value"], tile["kind"]), delta, delta_color=color)

@@ -236,7 +236,9 @@ def growth():
         top = stores.iloc[0]
         prior = top["prior_quarter_pct_change"]
         return {"label": label, "value": top["pct_change"], "kind": "change",
-                "delta": None if pd.isna(prior) else prior, "versus": f"in {previous}"}
+                "delta": None if pd.isna(prior) else prior, "versus": f"in {previous}",
+                # Gray, not green or red: a rise the quarter before is context, not good news.
+                "neutral": True}
 
     tiles = [{"label": "Stores ranked", "value": change["eligible_stores"], "kind": "count"}]
     if not growers.empty:
@@ -266,8 +268,7 @@ def growth():
     gained, lost = growers["dollar_change"].sum(), shrinkers["dollar_change"].sum()
     charts.headline(
         f"Growers added {charts.fmt(gained, 'money')}, shrinkers lost {charts.fmt(-lost, 'money')}",
-        f"Net change across the {len(growers) + len(shrinkers)} listed stores: "
-        f"{charts.fmt(change['net_dollar_change'], 'money')}",
+        note,
     )
     st.markdown("**By how many dollars did each store change?**")
     listed = pd.concat([growers, shrinkers], ignore_index=True)

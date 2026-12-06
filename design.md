@@ -90,7 +90,7 @@ dashboard is finished, the team makes the look its own in Make it yours
 +-- Sidebar ------+  Takeaway: Newton Quickstop grew most in Q3 2026; Hy-Vee Fast and Fresh #5 fell most
 | Time period     |
 |  (o) Latest year|  [ Stores ranked ] [ Top grower % change ] [ Top shrinker % change ]
-|  ( ) All data   |  [ 1,892         ] [ +539.3%             ] [ -99.4%                ]
+|  ( ) All data   |  [ 1,904         ] [ +539.3%             ] [ -99.4%                ]
 | Quarter         |  [ of all stores ] [ vs prior quarter    ] [ vs prior quarter      ]
 |  [ Q3 2026   v ]|
 | County          |  Headline: Ten stores grew by up to +539.3% in Q3 2026
