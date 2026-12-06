@@ -602,7 +602,14 @@ def county_choices(engine: sqlalchemy.Engine) -> pd.DataFrame:
 
     Columns: county_name. Only real counties: there is no "all counties" row.
     """
-    raise NotImplementedError("Issue #25")
+    sql = """
+        SELECT c.county_name
+        FROM county c
+        WHERE EXISTS (SELECT 1 FROM store st JOIN sales s ON s.store_no = st.store_no
+                      WHERE st.county_fips = c.county_fips)
+        ORDER BY c.county_name
+    """
+    return read_sql(engine, sql)
 
 
 def vendor_choices(engine: sqlalchemy.Engine, period: str, county: str) -> pd.DataFrame:
@@ -611,7 +618,24 @@ def vendor_choices(engine: sqlalchemy.Engine, period: str, county: str) -> pd.Da
     Net of returns. Columns: vendor_number, vendor_name, revenue. The first row
     is the picker's default (the county's top vendor).
     """
-    raise NotImplementedError("Issue #25")
+    start, end = period_bounds(period)
+    return _county_vendors(engine, start, end, county)
+
+
+_CATEGORY_CHOICES_SQL = """
+    SELECT s.category_code,
+           COALESCE(cat.category_name, 'Uncategorized') AS category_name,
+           SUM(s.sale_dollars) AS revenue
+    FROM sales s
+    JOIN store st ON st.store_no = s.store_no
+    JOIN county c ON c.county_fips = st.county_fips
+    LEFT JOIN category cat ON cat.category_code = s.category_code
+    WHERE s.ordered_on BETWEEN :start AND :end
+      AND c.county_name = :county
+      AND s.vendor_number = :vendor
+    GROUP BY s.category_code, cat.category_name
+    ORDER BY revenue DESC, category_name
+"""
 
 
 def category_choices(
@@ -626,4 +650,9 @@ def category_choices(
     row is the picker's default (the vendor's top category).
     `vendor_number=None` means the county's top vendor.
     """
-    raise NotImplementedError("Issue #25")
+    start, end = period_bounds(period)
+    vendor = str(vendor_number) if vendor_number is not None else _default_vendor(engine, start, end, county)
+    if vendor is None:
+        return pd.DataFrame(columns=["category_code", "category_name", "revenue"])
+    return read_sql(engine, _CATEGORY_CHOICES_SQL,
+                    {"start": start, "end": end, "county": county, "vendor": vendor})
