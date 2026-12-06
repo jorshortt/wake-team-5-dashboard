@@ -105,17 +105,20 @@ def quarter_note(quarter: str, previous: str, where: str) -> str:
             f"stores with {charts.fmt(metrics.MIN_PREVIOUS_QUARTER_REVENUE, 'money')}+ in {previous}")
 
 
-def county_picker() -> str | None:
+def county_picker(screen: str) -> str | None:
     """The sidebar County picker: one real county, Polk to start, no "all counties".
 
     A viewer may clear it; the screen then asks for a county (returns None).
     """
     counties = load_county_choices()["county_name"].tolist()
     # Polk is set once, when the viewer first opens a screen. Setting it through
-    # `index=` would bring Polk back every time the viewer clears the box.
-    if "county" not in st.session_state:
-        st.session_state["county"] = DEFAULT_COUNTY if DEFAULT_COUNTY in counties else None
-    return st.sidebar.selectbox("County", counties, index=None, key="county",
+    # `index=` would bring Polk back every time the viewer clears the box. Each
+    # screen keeps its own choice, so moving between screens never carries a
+    # cleared box over.
+    key = f"county|{screen}"
+    if key not in st.session_state:
+        st.session_state[key] = DEFAULT_COUNTY if DEFAULT_COUNTY in counties else None
+    return st.sidebar.selectbox("County", counties, index=None, key=key,
                                 placeholder="Choose a county")
 
 
@@ -184,7 +187,7 @@ def category_stores(shares: pd.DataFrame, code) -> pd.DataFrame:
 
 def vendors():
     st.title("Vendors and category shares")
-    county_name = county_picker()
+    county_name = county_picker("vendors")
     if county_name is None:
         st.info("Choose a county in the sidebar to see its vendors.")
         return
@@ -282,7 +285,7 @@ def size_label(size_ml) -> str:
 
 def bottle_sizes():
     st.title("Bottle sizes")
-    county_name = county_picker()
+    county_name = county_picker("bottle-sizes")
     if county_name is None:
         st.info("Choose a county in the sidebar to see its bottle sizes.")
         return
