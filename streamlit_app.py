@@ -71,6 +71,12 @@ def selection_note(metric: str, period: str, county: str | None) -> str:
     return f"{metric}, {period} ({start:%b %d, %Y} to {end:%b %d, %Y}), {where}"
 
 
+def quarter_note(quarter: str, previous: str, where: str) -> str:
+    """The caption under Screen 4's chart headlines: the metric, the quarters, and the filters."""
+    return (f"Revenue (net of returns) % change, {quarter} vs {previous}, {where}; "
+            f"stores with {charts.fmt(metrics.MIN_PREVIOUS_QUARTER_REVENUE, 'money')}+ in {previous}")
+
+
 def best_buyers():
     st.title("Best buyers")
     revenue = load_store_revenue(PERIOD, COUNTY)
@@ -232,7 +238,6 @@ def growth():
         return {"label": label, "value": top["pct_change"], "kind": "change",
                 "delta": None if pd.isna(prior) else prior, "versus": f"in {previous}"}
 
-    gained, lost = growers["dollar_change"].sum(), shrinkers["dollar_change"].sum()
     tiles = [{"label": "Stores ranked", "value": change["eligible_stores"], "kind": "count"}]
     if not growers.empty:
         tiles.append(top_tile(growers, "Top grower % change"))
@@ -242,7 +247,7 @@ def growth():
                   "kind": "money"})
     charts.kpi_row(tiles)
 
-    note = selection_note_quarter(QUARTER, previous, where)
+    note = quarter_note(QUARTER, previous, where)
     sections = (
         (growers, "grew", "Which 10 stores grew the most?", {"color": charts.ACCENT}),
         (shrinkers, "shrank", "Which 10 stores shrank the most?",
@@ -258,6 +263,7 @@ def growth():
         charts.show(charts.ranked_bar(stores, "store_name", "pct_change", kind="change",
                                         key="store_no", key_word="store", **style))
 
+    gained, lost = growers["dollar_change"].sum(), shrinkers["dollar_change"].sum()
     charts.headline(
         f"Growers added {charts.fmt(gained, 'money')}, shrinkers lost {charts.fmt(-lost, 'money')}",
         f"Net change across the {len(growers) + len(shrinkers)} listed stores: "
@@ -271,12 +277,6 @@ def growth():
         }),
         {"% change": "percent", "$ change": "money"},
     )
-
-
-def selection_note_quarter(quarter: str, previous: str, where: str) -> str:
-    """The caption under Screen 4's chart headlines: the metric, the quarters, and the filters."""
-    return (f"Revenue (net of returns) % change, {quarter} vs {previous}, {where}; "
-            f"stores with {charts.fmt(metrics.MIN_PREVIOUS_QUARTER_REVENUE, 'money')}+ in {previous}")
 
 
 def coming_soon(title: str, issue: int):
