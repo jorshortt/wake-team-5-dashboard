@@ -8,9 +8,11 @@ written here that reaches it a different way (straight from the sales
 table, without the county join or the code in dashboard/metrics.py).
 """
 
+import base64
 import json
 from pathlib import Path
 
+import numpy as np
 import pytest
 from streamlit.testing.v1 import AppTest
 
@@ -43,6 +45,13 @@ def screen1(engine):
     return app
 
 
+def _plain(values):
+    """Chart values as a list; Plotly 6+ packs number arrays as base64 binary."""
+    if isinstance(values, dict) and "bdata" in values:
+        return np.frombuffer(base64.b64decode(values["bdata"]), dtype=values["dtype"]).tolist()
+    return values
+
+
 def _bar_charts(app):
     """Each bar chart on the page as (labels, values), largest first, in page order."""
     charts = []
@@ -50,7 +59,7 @@ def _bar_charts(app):
         figure = json.loads(element.proto.spec)
         bars = [t for t in figure.get("data", []) if t.get("type") == "bar"]
         if bars:
-            pairs = sorted(zip(bars[0]["y"], bars[0]["x"]), key=lambda p: p[1], reverse=True)
+            pairs = sorted(zip(_plain(bars[0]["y"]), _plain(bars[0]["x"])), key=lambda p: p[1], reverse=True)
             charts.append(([p[0] for p in pairs], [p[1] for p in pairs]))
     return charts
 
