@@ -605,8 +605,9 @@ def county_choices(engine: sqlalchemy.Engine) -> pd.DataFrame:
     sql = """
         SELECT c.county_name
         FROM county c
-        WHERE EXISTS (SELECT 1 FROM store st JOIN sales s ON s.store_no = st.store_no
-                      WHERE st.county_fips = c.county_fips)
+        WHERE c.county_fips IN (
+            SELECT st.county_fips FROM store st
+            WHERE EXISTS (SELECT 1 FROM sales s WHERE s.store_no = st.store_no))
         ORDER BY c.county_name
     """
     return read_sql(engine, sql)

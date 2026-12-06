@@ -105,21 +105,37 @@ def quarter_note(quarter: str, previous: str, where: str) -> str:
             f"stores with {charts.fmt(metrics.MIN_PREVIOUS_QUARTER_REVENUE, 'money')}+ in {previous}")
 
 
+def remembered_selectbox(label: str, options: list, key: str, default=None, can_clear=True, **kwargs):
+    """A sidebar choice box that remembers its pick while the viewer visits other screens.
+
+    Streamlit forgets a box's value on any run where the box is not drawn, so
+    the pick is also saved under a plain session entry and put back on return.
+    A saved pick that is no longer on offer falls back to `default`. With
+    `can_clear=False` an emptied box also falls back to `default`.
+    """
+    saved = st.session_state.setdefault("remembered_picks", {})
+    if key not in st.session_state:
+        pick = saved.get(key, default)
+        st.session_state[key] = pick if pick in options else default
+    value = st.sidebar.selectbox(label, options, index=None, key=key, **kwargs)
+    if value is None and not can_clear:
+        value = default
+    saved[key] = value
+    return value
+
+
 def county_picker(screen: str) -> str | None:
     """The sidebar County picker: one real county, Polk to start, no "all counties".
 
-    A viewer may clear it; the screen then asks for a county (returns None).
+    Shown in sentence case ("Polk"); the county's database spelling ("POLK") comes
+    back for the queries. A viewer may clear it; the screen then asks for a county
+    (returns None). Each screen keeps its own choice.
     """
-    counties = load_county_choices()["county_name"].tolist()
-    # Polk is set once, when the viewer first opens a screen. Setting it through
-    # `index=` would bring Polk back every time the viewer clears the box. Each
-    # screen keeps its own choice, so moving between screens never carries a
-    # cleared box over.
-    key = f"county|{screen}"
-    if key not in st.session_state:
-        st.session_state[key] = DEFAULT_COUNTY if DEFAULT_COUNTY in counties else None
-    return st.sidebar.selectbox("County", counties, index=None, key=key,
-                                placeholder="Choose a county")
+    names = {name.title(): name for name in load_county_choices()["county_name"]}
+    start = DEFAULT_COUNTY.title() if DEFAULT_COUNTY in names.values() else None
+    shown = remembered_selectbox("County (one)", list(names), f"county|{screen}",
+                                 default=start, placeholder="Choose a county")
+    return names.get(shown)
 
 
 def labelled_choices(names: list[str], ids: list[str]) -> dict[str, str]:
@@ -203,14 +219,16 @@ def vendors():
     vendor_rows = load_vendor_choices(PERIOD, county_name)
     vendor_labels = labelled_choices(vendor_rows["vendor_name"].tolist(),
                                      vendor_rows["vendor_number"].astype(str).tolist())
-    picked_vendor = st.sidebar.selectbox("Vendor", list(vendor_labels), key=f"vendor|{PERIOD}|{county_name}")
+    picked_vendor = remembered_selectbox("Vendor", list(vendor_labels), f"vendor|{PERIOD}|{county_name}",
+                                         default=next(iter(vendor_labels)), can_clear=False)
     vendor_number = vendor_labels[picked_vendor]
 
     category_rows = load_category_choices(PERIOD, county_name, vendor_number)
     category_labels = labelled_choices(category_rows["category_name"].tolist(),
                                        category_rows["category_code"].astype(str).tolist())
-    picked_category = st.sidebar.selectbox(
-        "Category", list(category_labels), key=f"category|{PERIOD}|{county_name}|{vendor_number}")
+    picked_category = remembered_selectbox(
+        "Category", list(category_labels), f"category|{PERIOD}|{county_name}|{vendor_number}",
+        default=next(iter(category_labels)), can_clear=False)
     # The picker returns a label; the row in the same position holds that category's real code
     # (which is empty for sales lines with no category).
     picked_row = list(category_labels).index(picked_category)

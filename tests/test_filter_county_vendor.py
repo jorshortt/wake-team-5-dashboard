@@ -239,3 +239,21 @@ def test_screen3_choosing_a_county_shows_that_countys_sizes(engine, screen3):
     assert labels[0] == f"{float(sizes.iloc[0]['size_ml']):g} mL"
     assert round(float(values[0])) == round(float(sizes.iloc[0]["units"]))
     assert "Story" in _page_text(screen3)
+
+
+# --- Added after review of PR #45: picks survive a trip to another screen ----
+
+def test_screen2_picks_are_kept_when_leaving_and_returning(engine, screen2):
+    county = _need_picker(screen2, "County")
+    county.set_value(_option(county, "STORY")).run()
+    vendors = _county_vendors(engine, "STORY")
+    second = vendors.iloc[1]["vendor_name"]
+    vendor = _need_picker(screen2, "Vendor")
+    vendor.set_value(_option(vendor, second)).run()
+    assert _words(_need_picker(screen2, "Vendor").value) == _words(second)
+
+    _open(screen2, "bottle-sizes")
+    _open(screen2, "vendors")
+
+    assert _words(_need_picker(screen2, "County").value) == "STORY"
+    assert _words(_need_picker(screen2, "Vendor").value) == _words(second)
