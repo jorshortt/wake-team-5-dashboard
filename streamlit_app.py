@@ -54,17 +54,17 @@ def best_buyers():
         f"### {best['store_name']} is our best buyer at {charts.fmt(best['revenue'], 'money')}"
     )
     tiles = load_store_tiles(PERIOD, COUNTY).iloc[0]
+    # "All available data" has no prior year: the share tile then has no comparison.
+    prior_share = tiles["prior_top10_share"]
+    has_prior = prior_share is not None
     charts.kpi_row([
         {"label": "Top store revenue", "value": tiles["top_store_revenue"], "kind": "money",
          "delta": tiles["top_store_revenue"] - tiles["top10_avg_revenue"],
          "versus": "vs top-10 average"},
         {"label": "Top 10 share of revenue", "value": tiles["top10_share"], "kind": "percent",
-         # "All available data" has no prior year, so this tile then shows no comparison.
-         "delta": (tiles["top10_share"] - tiles["prior_top10_share"])
-                  if tiles["prior_top10_share"] is not None else None,
+         "delta": tiles["top10_share"] - prior_share if has_prior else None,
          # The change is often under 0.1 points, so name last year's share too.
-         "versus": f"vs {charts.fmt(tiles['prior_top10_share'], 'percent')} prior year"
-                   if tiles["prior_top10_share"] is not None else None},
+         "versus": f"vs {charts.fmt(prior_share, 'percent')} prior year" if has_prior else None},
         {"label": "Stores in selection", "value": tiles["stores_in_selection"], "kind": "count"},
         {"label": "Top store units", "value": tiles["top_store_units"], "kind": "count",
          "delta": tiles["top_store_units"] - tiles["top10_avg_units"],
