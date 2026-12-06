@@ -19,6 +19,7 @@ PERIOD = metrics.LATEST_YEAR
 COUNTY = None  # all counties
 VENDOR_COUNTY = "POLK"  # Screen 2 needs one county; it defaults to Polk
 VENDOR = None  # the county's top vendor
+SIZE_COUNTY = "POLK"  # Screen 3 needs one county; it defaults to Polk
 QUARTER = metrics.quarter_choices(PERIOD)[-1]  # Screen 4: the latest complete quarter
 
 
@@ -57,6 +58,16 @@ def load_category_store_shares(period, county, vendor):
 @st.cache_data(ttl=600)
 def load_category_tiles(period, county, vendor):
     return metrics.category_tiles(db.get_engine(), period, county, vendor)
+
+
+@st.cache_data(ttl=600)
+def load_bottle_sizes(period, county):
+    return metrics.bottle_size_units(db.get_engine(), period, county)
+
+
+@st.cache_data(ttl=600)
+def load_bottle_size_tiles(period, county):
+    return metrics.bottle_size_tiles(db.get_engine(), period, county)
 
 
 @st.cache_data(ttl=600)
@@ -207,6 +218,56 @@ def vendors():
     )
 
 
+def size_label(size_ml) -> str:
+    """A bottle size as it reads on the chart: 750 mL, 1000 mL, 1.5 mL."""
+    return f"{float(size_ml):g} mL"
+
+
+def bottle_sizes():
+    st.title("Bottle sizes")
+    county = SIZE_COUNTY.title()
+    sizes = load_bottle_sizes(PERIOD, SIZE_COUNTY)
+    if sizes.empty:
+        charts.nothing_to_show()
+        return
+
+    tiles = load_bottle_size_tiles(PERIOD, SIZE_COUNTY).iloc[0]
+    top, second = size_label(tiles["top_size_ml"]), None
+    charts.headline(f"{top} is the best-selling bottle size in {county}")
+
+    # A county with one size has no second place; "All available data" has no prior year.
+    has_second = tiles["lead_units"] is not None
+    prior_share = tiles["prior_top_share"]
+    has_prior = prior_share is not None
+    if has_second:
+        second = size_label(tiles["second_size_ml"])
+    charts.kpi_row([
+        {"label": f"Top size units ({top})", "value": tiles["top_units"], "kind": "count",
+         "delta": tiles["lead_units"] if has_second else None, "versus": "vs 2nd place"},
+        {"label": "Top size share of units", "value": tiles["top_share"], "kind": "percent",
+         "delta": tiles["top_share"] - prior_share if has_prior else None,
+         # The change is often a fraction of a point, so name last year's share too.
+         "versus": f"vs {charts.fmt(prior_share, 'percent')} prior year" if has_prior else None},
+        *([{"label": f"Top size lead over 2nd place ({second})",
+            "value": tiles["lead_units"], "kind": "count"}] if has_second else []),
+    ])
+
+    # "Twice any other size" is only true when the top size sells at least double the runner-up.
+    if has_second and tiles["top_units"] >= 2 * tiles["second_units"]:
+        sells = f"{top} sells {tiles['top_units'] / 1e6:.1f}M bottles, twice any other size"
+    else:
+        lead = f", {charts.fmt(tiles['lead_units'], 'count')} more than {second}" if has_second else ""
+        sells = f"{top} sells {charts.fmt(tiles['top_units'], 'count')} bottles in {county}{lead}"
+    charts.headline(
+        sells,
+        selection_note("Units (bottles, net of returns)", PERIOD, county),
+    )
+    st.markdown("**Which bottle size (mL) sells the most units in each county?**")
+    charts.show(charts.ranked_bar(
+        sizes.assign(size=sizes["bottle_volume_ml"].map(size_label)), "size", "units", kind="count",
+    ))
+
+
 def count_word(n: int) -> str:
     """A small count as a headline opens with it: 10 becomes "Ten"."""
     words = ["No", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten"]
@@ -280,19 +341,10 @@ def growth():
     )
 
 
-def coming_soon(title: str, issue: int):
-    """A screen whose Issue is not built yet, so the menu has somewhere to go."""
-    def page():
-        st.title(title)
-        st.info(f"This screen is on its way (Issue #{issue}).")
-    page.__name__ = f"screen_{issue}"
-    return page
-
-
 pages = st.navigation([
     st.Page(best_buyers, title="1. Best buyers", url_path="best-buyers", default=True),
     st.Page(vendors, title="2. Vendors", url_path="vendors"),
-    st.Page(coming_soon("Bottle sizes", 21), title="3. Bottle sizes", url_path="bottle-sizes"),
+    st.Page(bottle_sizes, title="3. Bottle sizes", url_path="bottle-sizes"),
     st.Page(growth, title="4. Growth and shrinkage", url_path="growth"),
 ])
 pages.run()
