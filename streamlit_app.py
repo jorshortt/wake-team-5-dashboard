@@ -113,6 +113,16 @@ def best_buyers():
                                     key="store_no", key_word="store"))
 
 
+def top_category_stores(shares: pd.DataFrame) -> pd.DataFrame:
+    """The store rows of the vendor's top category (categories come highest-revenue first).
+
+    Lines with no category code form one group, so a missing code is matched too.
+    """
+    code = shares.iloc[0]["category_code"]
+    same = shares["category_code"].isna() if pd.isna(code) else shares["category_code"] == code
+    return shares[same]
+
+
 def vendors():
     st.title("Vendors and category shares")
     county = VENDOR_COUNTY.title()
@@ -155,10 +165,7 @@ def vendors():
     st.markdown("**Which 5 vendors have the highest revenue in each county?**")
     charts.show(charts.ranked_bar(top5, "vendor_name", "revenue", kind="money", top=5))
 
-    # The vendor's top category: categories come highest-revenue first.
-    shares = load_category_store_shares(PERIOD, VENDOR_COUNTY, VENDOR)
-    code = shares.iloc[0]["category_code"]
-    stores = shares[shares["category_code"].isna() if pd.isna(code) else shares["category_code"] == code]
+    stores = top_category_stores(load_category_store_shares(PERIOD, VENDOR_COUNTY, VENDOR))
     category = stores.iloc[0]["category_name"]
     lead = stores.head(3)
     count = {1: "One store takes", 2: "Two stores take", 3: "Three stores take"}[len(lead)]
