@@ -8,11 +8,20 @@ note saying so, and the offline tests still run.
 from pathlib import Path
 
 import pytest
+import streamlit as st
 from sqlalchemy import text
 
 from dashboard import db
 
 SECRETS = Path(__file__).resolve().parent.parent / ".streamlit" / "secrets.toml"
+
+
+@pytest.fixture(autouse=True)
+def fresh_secrets():
+    """Each test reads its own secrets.toml: Streamlit otherwise keeps the first one it loads."""
+    st.secrets._reset()
+    yield
+    st.secrets._reset()
 
 
 @pytest.fixture(scope="session")
