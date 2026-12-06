@@ -137,6 +137,21 @@ def show(fig: go.Figure) -> None:
     st.plotly_chart(fig, width="stretch", config={"displayModeBar": False})
 
 
+def table(df: pd.DataFrame, kinds: dict[str, str]) -> None:
+    """A table of exact values, numbers written the house way, full width.
+
+    kinds: the number kind of each numeric column, such as {"Share": "percent",
+    "Revenue ($)": "money"}. Tables keep cents and two-decimal percents, since
+    people come to a table to look up the exact figure.
+    """
+    exact = {"money": "dollar", "count": "localized", "percent": "percent"}
+    config = {
+        column: st.column_config.NumberColumn(format=exact[kind])
+        for column, kind in kinds.items()
+    }
+    st.dataframe(df, width="stretch", hide_index=True, column_config=config)
+
+
 def nothing_to_show(what: str = "these filters") -> None:
     """The note shown when a filter leaves no rows."""
     st.info(f"No data for {what}. Widen the filters to see results.")

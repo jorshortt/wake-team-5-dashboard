@@ -47,24 +47,24 @@ dashboard is finished, the team makes the look its own in Make it yours
 ### Screen 2: Vendors and category shares
 
 ```
-+-- Sidebar ------+  Takeaway: In Polk, DIAGEO AMERICAS leads vendors with $19.8M
++-- Sidebar ------+  Takeaway: In Polk, DIAGEO AMERICAS leads vendors with $19,789,950
 | Time period     |
-|  (o) Latest year|  [ Top vendor revenue ] [ Top 5 share of county ] [ Vendor revenue in county ]
-|  ( ) All data   |  [ $19,789,950        ] [ 47.0%                 ] [ $19,789,950             ]
-| County (one)    |  [ vs 5-vendor avg    ] [ vs prior year         ] [ vs prior year           ]
+|  (o) Latest year|  [ Top vendor revenue ] [ Top 5 share of county ] [ Vendor revenue in county ] [ Top category share  ]
+|  ( ) All data   |  [ $19,789,950        ] [ 57.3%                 ] [ $19,789,950             ] [ 26.3%               ]
+| County (one)    |  [ vs 5-vendor avg    ] [ vs prior year's share ] [ $ and % vs prior year   ] [ vs average category ]
 |  [ Polk      v ]|
 | Vendor          |  Headline: Five vendors earn $X in Polk
 |  [ DIAGEO    v ]|  Caption: Revenue (net of returns), <period>, <county>
 | Category        |  Q2: Which 5 vendors have the highest revenue in each county?
 |  [ CANADIAN  v ]|  Chart: horizontal ranked bars, largest at top (vendor name, $)
 +-----------------+
-                     Headline: Three stores take 38% of DIAGEO's Canadian whiskies in Polk
+                     Headline: Three stores take 38.4% of DIAGEO AMERICAS's CANADIAN WHISKIES in Polk
                      Caption: Share of the vendor's category revenue in <county>, <period>
                      Q2 follow-up: For each vendor, what share of its revenue in each
                        category goes to each store?
-                     Chart: horizontal percent bars of the top stores for the chosen
-                       category (shares sum to 100%), plus a table of exact values
-                       (store, share, $)
+                     Chart: horizontal percent bars of the top 10 stores for the chosen
+                       category, plus a table of exact values listing every store
+                       that bought it (store, share, $; the shares sum to 100%)
                      No county chosen: a note asks for a county (no all-counties option)
 ```
 
