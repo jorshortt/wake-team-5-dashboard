@@ -63,3 +63,14 @@ def test_kpi_row_shows_each_tile_with_its_comparison():
     app = AppTest.from_function(page).run()
     assert [m.value for m in app.metric] == ["$2,329", "59"]
     assert app.metric[0].delta == "+$13 vs last year"
+
+
+def test_items_sharing_a_label_keep_their_own_bars():
+    # Two different stores with one name must not merge into one bar.
+    stores = pd.DataFrame({
+        "store_name": ["HY-VEE", "HY-VEE", "FAREWAY"],
+        "store_no": ["2521", "4829", "3100"],
+        "revenue": [900.0, 700.0, 800.0],
+    })
+    fig = charts.ranked_bar(stores, "store_name", "revenue", key="store_no", key_word="store")
+    assert sorted(fig.data[0].y) == ["FAREWAY", "HY-VEE (store 2521)", "HY-VEE (store 4829)"]

@@ -77,7 +77,8 @@ def best_buyers():
         selection_note("Revenue (net of returns)", PERIOD, COUNTY),
     )
     st.markdown("**Which 10 stores are our best buyers by total revenue?**")
-    charts.show(charts.ranked_bar(revenue, "store_name", "revenue", kind="money"))
+    charts.show(charts.ranked_bar(revenue, "store_name", "revenue", kind="money",
+                                    key="store_no", key_word="store"))
 
     units = load_store_units(PERIOD, COUNTY)
     charts.headline(
@@ -85,7 +86,8 @@ def best_buyers():
         selection_note("Units (bottles, net of returns)", PERIOD, COUNTY),
     )
     st.markdown("**Which 10 stores are our best buyers by units?**")
-    charts.show(charts.ranked_bar(units, "store_name", "units", kind="count"))
+    charts.show(charts.ranked_bar(units, "store_name", "units", kind="count",
+                                    key="store_no", key_word="store"))
 
 
 def coming_soon(title: str, issue: int):
