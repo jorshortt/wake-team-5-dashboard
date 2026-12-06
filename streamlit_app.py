@@ -14,8 +14,11 @@ from dashboard import charts, db, metrics
 
 st.set_page_config(page_title="Prairie States Spirits: Sales", layout="wide")
 
-# Filters arrive in Phase 4; until then every screen shows the defaults.
-PERIOD = metrics.LATEST_YEAR
+# The Time period filter sits in the sidebar, above every screen's own content,
+# so one choice carries across all four screens. It defaults to Latest year.
+PERIOD = st.sidebar.radio("Time period", metrics.PERIODS, index=0)
+
+# The other filters arrive later in Phase 4; until then every screen shows the defaults.
 COUNTY = None  # all counties
 VENDOR_COUNTY = "POLK"  # Screen 2 needs one county; it defaults to Polk
 VENDOR = None  # the county's top vendor
