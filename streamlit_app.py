@@ -19,6 +19,7 @@ PERIOD = metrics.LATEST_YEAR
 COUNTY = None  # all counties
 VENDOR_COUNTY = "POLK"  # Screen 2 needs one county; it defaults to Polk
 VENDOR = None  # the county's top vendor
+QUARTER = metrics.quarter_choices(PERIOD)[-1]  # Screen 4: the latest complete quarter
 
 
 # Cached for ten minutes: every viewer shares one answer instead of each
@@ -58,11 +59,22 @@ def load_category_tiles(period, county, vendor):
     return metrics.category_tiles(db.get_engine(), period, county, vendor)
 
 
+@st.cache_data(ttl=600)
+def load_quarterly_change(period, quarter, county):
+    return metrics.quarterly_change(db.get_engine(), period, quarter, county)
+
+
 def selection_note(metric: str, period: str, county: str | None) -> str:
     """The caption under a headline: the metric, its period, and its filters."""
     start, end = metrics.period_bounds(period)
     where = county or "all counties"
     return f"{metric}, {period} ({start:%b %d, %Y} to {end:%b %d, %Y}), {where}"
+
+
+def quarter_note(quarter: str, previous: str, where: str) -> str:
+    """The caption under Screen 4's chart headlines: the metric, the quarters, and the filters."""
+    return (f"Revenue (net of returns) % change, {quarter} vs {previous}, {where}; "
+            f"stores with {charts.fmt(metrics.MIN_PREVIOUS_QUARTER_REVENUE, 'money')}+ in {previous}")
 
 
 def best_buyers():
@@ -195,6 +207,79 @@ def vendors():
     )
 
 
+def count_word(n: int) -> str:
+    """A small count as a headline opens with it: 10 becomes "Ten"."""
+    words = ["No", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten"]
+    return words[n] if n < len(words) else f"{n:,}"
+
+
+def growth():
+    st.title("Growth and shrinkage")
+    change = load_quarterly_change(PERIOD, QUARTER, COUNTY)
+    growers, shrinkers = change["growers"], change["shrinkers"]
+    where = COUNTY or "all counties"
+    # The first quarter of the data has no quarter before it, so no store is eligible.
+    if change["eligible_stores"] == 0:
+        charts.nothing_to_show(f"{QUARTER} in {where}")
+        return
+
+    previous = metrics.previous_quarter_label(QUARTER)
+    takeaway = []
+    if not growers.empty:
+        takeaway.append(f"{growers.iloc[0]['store_name']} grew most in {QUARTER}")
+    if not shrinkers.empty:
+        takeaway.append(f"{shrinkers.iloc[0]['store_name']} fell most")
+    charts.headline("; ".join(takeaway))
+
+    def top_tile(stores, label):
+        """The top store's % change, against its own change the quarter before."""
+        top = stores.iloc[0]
+        prior = top["prior_quarter_pct_change"]
+        return {"label": label, "value": top["pct_change"], "kind": "change",
+                "delta": None if pd.isna(prior) else prior, "versus": f"in {previous}",
+                # Gray, not green or red: a rise the quarter before is context, not good news.
+                "neutral": True}
+
+    tiles = [{"label": "Stores ranked", "value": change["eligible_stores"], "kind": "count"}]
+    if not growers.empty:
+        tiles.append(top_tile(growers, "Top grower % change"))
+    if not shrinkers.empty:
+        tiles.append(top_tile(shrinkers, "Top shrinker % change"))
+    tiles.append({"label": "Net $ change, listed stores", "value": change["net_dollar_change"],
+                  "kind": "money"})
+    charts.kpi_row(tiles)
+
+    note = quarter_note(QUARTER, previous, where)
+    sections = (
+        (growers, "grew", "Which 10 stores grew the most?", {"color": charts.ACCENT}),
+        (shrinkers, "shrank", "Which 10 stores shrank the most?",
+         {"color": charts.NEGATIVE, "smallest": True}),
+    )
+    for stores, verb, question, style in sections:
+        if stores.empty:
+            charts.nothing_to_show(f"stores that {verb} in {QUARTER}, {where}")
+            continue
+        top = charts.fmt(stores.iloc[0]["pct_change"], "change")
+        charts.headline(f"{count_word(len(stores))} stores {verb} by up to {top} in {QUARTER}", note)
+        st.markdown(f"**{question}**")
+        charts.show(charts.ranked_bar(stores, "store_name", "pct_change", kind="change",
+                                        key="store_no", key_word="store", **style))
+
+    gained, lost = growers["dollar_change"].sum(), shrinkers["dollar_change"].sum()
+    charts.headline(
+        f"Growers added {charts.fmt(gained, 'money')}, shrinkers lost {charts.fmt(-lost, 'money')}",
+        note,
+    )
+    st.markdown("**By how many dollars did each store change?**")
+    listed = pd.concat([growers, shrinkers], ignore_index=True)
+    charts.table(
+        listed[["store_name", "pct_change", "dollar_change"]].rename(columns={
+            "store_name": "Store", "pct_change": "% change", "dollar_change": "$ change",
+        }),
+        {"% change": "percent", "$ change": "money"},
+    )
+
+
 def coming_soon(title: str, issue: int):
     """A screen whose Issue is not built yet, so the menu has somewhere to go."""
     def page():
@@ -208,6 +293,6 @@ pages = st.navigation([
     st.Page(best_buyers, title="1. Best buyers", url_path="best-buyers", default=True),
     st.Page(vendors, title="2. Vendors", url_path="vendors"),
     st.Page(coming_soon("Bottle sizes", 21), title="3. Bottle sizes", url_path="bottle-sizes"),
-    st.Page(coming_soon("Growth and shrinkage", 22), title="4. Growth and shrinkage", url_path="growth"),
+    st.Page(growth, title="4. Growth and shrinkage", url_path="growth"),
 ])
 pages.run()

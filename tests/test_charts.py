@@ -74,3 +74,51 @@ def test_items_sharing_a_label_keep_their_own_bars():
     })
     fig = charts.ranked_bar(stores, "store_name", "revenue", key="store_no", key_word="store")
     assert sorted(fig.data[0].y) == ["FAREWAY", "HY-VEE (store 2521)", "HY-VEE (store 4829)"]
+
+
+# Screen 4 (Issue #22): changes with their sign, dollar losses, and shrinkers.
+CHANGES = pd.DataFrame(
+    {"store": ["Up", "Flat", "Down", "Way down"], "change": [0.25, 0.0, -0.40, -0.90]}
+)
+
+
+def test_changes_and_losses_are_written_with_their_sign():
+    assert charts.fmt(5.393, "change") == "+539.3%"
+    assert charts.fmt(-0.994, "change") == "-99.4%"
+    assert charts.fmt(-2680.81, "money") == "-$2,681"  # the minus sign before the dollar sign
+    assert charts.fmt(-5.65, "money") == "-$5.65"
+
+
+def test_ranked_bar_can_rank_the_biggest_losses_with_one_color():
+    fig = charts.ranked_bar(CHANGES, "store", "change", kind="change", top=2,
+                            smallest=True, color=charts.NEGATIVE)
+    bar = fig.data[0]
+    assert list(bar.y) == ["Way down", "Down"]  # only the two most negative
+    assert fig.layout.yaxis.categoryorder == "total descending"  # most negative drawn on top
+    assert list(bar.marker.color) == [charts.NEGATIVE] * 2
+
+
+def test_kpi_row_says_n_a_when_a_comparison_has_no_number():
+    def page():
+        from dashboard import charts
+
+        charts.kpi_row([
+            {"label": "Top grower", "value": 5.393, "kind": "change", "delta": None,
+             "versus": "in Q2 2026"},
+            {"label": "Top shrinker", "value": -0.994, "kind": "change", "delta": 0.137,
+             "versus": "in Q2 2026", "neutral": True},
+        ])
+
+    app = AppTest.from_function(page).run()
+    assert [m.value for m in app.metric] == ["+539.3%", "-99.4%"]
+    assert app.metric[0].delta == "n/a in Q2 2026"
+    assert app.metric[1].delta == "+13.7% in Q2 2026"  # one sign, not "++"
+    gray = type(app.metric[0].proto).MetricColor.Value("GRAY")
+    assert [m.proto.color for m in app.metric] == [gray, gray]  # neither reads as good or bad news
+
+
+def test_previous_quarter_label_crosses_the_year():
+    from dashboard.metrics import previous_quarter_label
+
+    assert previous_quarter_label("Q3 2026") == "Q2 2026"
+    assert previous_quarter_label("Q1 2026") == "Q4 2025"

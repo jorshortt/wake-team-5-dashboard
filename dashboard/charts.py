@@ -9,7 +9,8 @@ In Make it yours the look is the team's to change: change it here and in
 design.md in the same commit.
 
 Number kinds: "money" ($1,234, or $5.65 under $10), "count" (1,234),
-"percent" (12.3%, from a fraction such as 0.123).
+"percent" (12.3%, from a fraction such as 0.123), "change" (a percent with
+its sign: +539.3%, -99.4%).
 """
 
 import pandas as pd
@@ -27,8 +28,9 @@ TEXT = "#1F2933"
 
 # d3 formats for chart labels, Python formats for headline numbers. Money
 # under $10 keeps its cents: a $5.65 average order must not read as $6.
-_D3 = {"money": "$,.0f", "count": ",.0f", "percent": ".1%", "cents": "$,.2f"}
-_PY = {"money": "${:,.0f}", "count": "{:,.0f}", "percent": "{:.1%}", "cents": "${:,.2f}"}
+_D3 = {"money": "$,.0f", "count": ",.0f", "percent": ".1%", "cents": "$,.2f", "change": "+.1%"}
+_PY = {"money": "${:,.0f}", "count": "{:,.0f}", "percent": "{:.1%}", "cents": "${:,.2f}",
+       "change": "{:+.1%}"}
 
 
 def _kind(kind: str, largest: float) -> str:
@@ -36,8 +38,15 @@ def _kind(kind: str, largest: float) -> str:
 
 
 def fmt(value, kind: str) -> str:
-    """One number written the house way, for headlines and captions."""
-    return _PY[_kind(kind, float(value))].format(float(value))
+    """One number written the house way, for headlines and captions.
+
+    A dollar loss puts its minus sign before the dollar sign: -$2,681.
+    """
+    value = float(value)
+    precision = _kind(kind, value)
+    if precision in ("money", "cents") and value < 0:
+        return "-" + _PY[precision].format(-value)
+    return _PY[precision].format(value)
 
 
 def headline(takeaway: str, note: str = "") -> None:
@@ -57,17 +66,25 @@ def kpi_row(tiles: list[dict]) -> None:
     Each tile is {"label", "value", "kind"} plus, optionally, "delta" (the
     change against the comparison, same kind, written to the same precision
     as the value) and "versus" (what it is compared with, such as "vs last
-    year").
+    year"). A tile that names a comparison but has no delta shows "n/a"
+    against it, in gray. "neutral": True shows the delta in gray too, for a
+    comparison whose rise or fall is neither good nor bad news on its own.
     """
     for column, tile in zip(st.columns(len(tiles)), tiles):
-        delta = None
+        delta, color = None, "normal"
         if tile.get("delta") is not None:
             sign = "+" if float(tile["delta"]) >= 0 else "-"
             precision = _kind(tile["kind"], float(tile["value"]))
+            # The sign is written here, so a change is formatted as a plain percent.
+            precision = "percent" if precision == "change" else precision
             delta = sign + _PY[precision].format(abs(float(tile["delta"])))
             if tile.get("versus"):
                 delta += f" {tile['versus']}"
-        column.metric(tile["label"], fmt(tile["value"], tile["kind"]), delta)
+            if tile.get("neutral"):
+                color = "off"
+        elif tile.get("versus"):
+            delta, color = f"n/a {tile['versus']}", "off"
+        column.metric(tile["label"], fmt(tile["value"], tile["kind"]), delta, delta_color=color)
 
 
 def ranked_bar(
@@ -79,6 +96,8 @@ def ranked_bar(
     top: int = 10,
     key: str | None = None,
     key_word: str = "",
+    smallest: bool = False,
+    color: str | None = None,
 ) -> go.Figure:
     """Items ranked by size: horizontal bars, largest at the top.
 
@@ -89,8 +108,13 @@ def ranked_bar(
     key: a column that tells items apart when two share a label (such as a
     store number). Only those items get it added, as "NAME (store 2521)" with
     key_word="store"; otherwise bars with one label would merge into one.
+
+    smallest: rank the most negative values instead (such as the stores that
+    shrank most), the most negative at the top.
+    color: one color for every bar (such as NEGATIVE for losses) in place of
+    the single highlighted bar.
     """
-    data = df.nlargest(top, value)
+    data = df.nsmallest(top, value) if smallest else df.nlargest(top, value)
     if key is not None:
         shared = data[label].duplicated(keep=False)
         tag = f" ({key_word} " if key_word else " ("
@@ -98,17 +122,18 @@ def ranked_bar(
             ~shared, data[label] + tag + data[key].astype(str) + ")"
         )})
     focus = highlight if highlight is not None else data.iloc[0][label]
-    colors = [ACCENT if item == focus else NEUTRAL for item in data[label]]
+    colors = [color or (ACCENT if item == focus else NEUTRAL) for item in data[label]]
     d3 = _D3[_kind(kind, data[value].abs().max())]
     fig = px.bar(data, x=value, y=label, orientation="h")
     fig.update_traces(
         marker_color=colors,
         texttemplate=f"%{{x:{d3}}}",
-        textposition="outside",
+        # Negative bars grow toward the store names, so their labels go inside.
+        textposition="auto" if smallest else "outside",
         cliponaxis=False,
         hovertemplate=f"%{{y}}: %{{x:{d3}}}<extra></extra>",
     )
-    fig.update_yaxes(categoryorder="total ascending", title=None)
+    fig.update_yaxes(categoryorder="total descending" if smallest else "total ascending", title=None)
     fig.update_xaxes(visible=False, rangemode="tozero")
     return _house(fig, height=max(240, 34 * len(data) + 60))
 

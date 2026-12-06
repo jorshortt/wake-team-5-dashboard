@@ -404,6 +404,11 @@ def quarter_bounds(label: str) -> tuple[date, date]:
     return date(year, first_month, 1), date(year, last_month, last_day)
 
 
+def previous_quarter_label(label: str) -> str:
+    """The quarter before this one, as a label: 'Q3 2026' gives 'Q2 2026'."""
+    return _quarter_label(*_shift_quarter(*_parse_quarter(label), -1))
+
+
 def previous_quarter_bounds(label: str) -> tuple[date, date]:
     """The quarter before this one (Q1 looks back to the previous year's Q4)."""
     year, q = _parse_quarter(label)
