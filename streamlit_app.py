@@ -18,11 +18,10 @@ st.set_page_config(page_title="Prairie States Spirits: Sales", layout="wide")
 # so one choice carries across all four screens. It defaults to Latest year.
 PERIOD = st.sidebar.radio("Time period", metrics.PERIODS, index=0)
 
-# The other filters arrive later in Phase 4; until then every screen shows the defaults.
+# The county, vendor, and category pickers sit on Screens 2 and 3 (below); the
+# other filters arrive later in Phase 4, so Screens 1 and 4 still show all counties.
 COUNTY = None  # all counties
-VENDOR_COUNTY = "POLK"  # Screen 2 needs one county; it defaults to Polk
-VENDOR = None  # the county's top vendor
-SIZE_COUNTY = "POLK"  # Screen 3 needs one county; it defaults to Polk
+DEFAULT_COUNTY = "POLK"  # Screens 2 and 3 open on Polk
 QUARTER = metrics.quarter_choices(PERIOD)[-1]  # Screen 4: the latest complete quarter
 
 
@@ -41,6 +40,21 @@ def load_store_units(period, county):
 @st.cache_data(ttl=600)
 def load_store_tiles(period, county):
     return metrics.store_tiles(db.get_engine(), period, county)
+
+
+@st.cache_data(ttl=600)
+def load_county_choices():
+    return metrics.county_choices(db.get_engine())
+
+
+@st.cache_data(ttl=600)
+def load_vendor_choices(period, county):
+    return metrics.vendor_choices(db.get_engine(), period, county)
+
+
+@st.cache_data(ttl=600)
+def load_category_choices(period, county, vendor):
+    return metrics.category_choices(db.get_engine(), period, county, vendor)
 
 
 @st.cache_data(ttl=600)
@@ -91,6 +105,45 @@ def quarter_note(quarter: str, previous: str, where: str) -> str:
             f"stores with {charts.fmt(metrics.MIN_PREVIOUS_QUARTER_REVENUE, 'money')}+ in {previous}")
 
 
+def remembered_selectbox(label: str, options: list, key: str, default=None, can_clear=True, **kwargs):
+    """A sidebar choice box that remembers its pick while the viewer visits other screens.
+
+    Streamlit forgets a box's value on any run where the box is not drawn, so
+    the pick is also saved under a plain session entry and put back on return.
+    A saved pick that is no longer on offer falls back to `default`. With
+    `can_clear=False` an emptied box also falls back to `default`.
+    """
+    saved = st.session_state.setdefault("remembered_picks", {})
+    if key not in st.session_state:
+        pick = saved.get(key, default)
+        st.session_state[key] = pick if pick in options else default
+    value = st.sidebar.selectbox(label, options, index=None, key=key, **kwargs)
+    if value is None and not can_clear:
+        value = default
+    saved[key] = value
+    return value
+
+
+def county_picker(screen: str) -> str | None:
+    """The sidebar County picker: one real county, Polk to start, no "all counties".
+
+    Shown in sentence case ("Polk"); the county's database spelling ("POLK") comes
+    back for the queries. A viewer may clear it; the screen then asks for a county
+    (returns None). Each screen keeps its own choice.
+    """
+    names = {name.title(): name for name in load_county_choices()["county_name"]}
+    start = DEFAULT_COUNTY.title() if DEFAULT_COUNTY in names.values() else None
+    shown = remembered_selectbox("County (one)", list(names), f"county|{screen}",
+                                 default=start, placeholder="Choose a county")
+    return names.get(shown)
+
+
+def labelled_choices(names: list[str], ids: list[str]) -> dict[str, str]:
+    """Picker label -> id. A name shared by two ids gets its id added so each stays distinct."""
+    shared = {n for n in names if names.count(n) > 1}
+    return {(f"{n} ({i})" if n in shared else n): i for n, i in zip(names, ids)}
+
+
 def best_buyers():
     st.title("Best buyers")
     revenue = load_store_revenue(PERIOD, COUNTY)
@@ -139,28 +192,50 @@ def best_buyers():
                                     key="store_no", key_word="store"))
 
 
-def top_category_stores(shares: pd.DataFrame) -> pd.DataFrame:
-    """The store rows of the vendor's top category (categories come highest-revenue first).
+def category_stores(shares: pd.DataFrame, code) -> pd.DataFrame:
+    """The store rows of one category.
 
     Lines with no category code form one group, so a missing code is matched too.
     """
-    code = shares.iloc[0]["category_code"]
     same = shares["category_code"].isna() if pd.isna(code) else shares["category_code"] == code
     return shares[same]
 
 
 def vendors():
     st.title("Vendors and category shares")
-    county = VENDOR_COUNTY.title()
-    top5 = load_top_vendors(PERIOD, VENDOR_COUNTY)
+    county_name = county_picker("vendors")
+    if county_name is None:
+        st.info("Choose a county in the sidebar to see its vendors.")
+        return
+    county = county_name.title()
+    top5 = load_top_vendors(PERIOD, county_name)
     if top5.empty:
         charts.nothing_to_show()
         return
 
-    tiles = load_vendor_tiles(PERIOD, VENDOR_COUNTY, VENDOR).iloc[0]
-    # Pass the vendor number on, so the later loaders don't each look up the top vendor again.
-    vendor_number = tiles["vendor_number"]
-    cat = load_category_tiles(PERIOD, VENDOR_COUNTY, vendor_number).iloc[0]
+    # Vendor and category start on the county's top vendor and that vendor's top
+    # category. Keys name the choice they depend on, so changing the county (or
+    # vendor) brings back fresh defaults instead of a stale pick.
+    vendor_rows = load_vendor_choices(PERIOD, county_name)
+    vendor_labels = labelled_choices(vendor_rows["vendor_name"].tolist(),
+                                     vendor_rows["vendor_number"].astype(str).tolist())
+    picked_vendor = remembered_selectbox("Vendor", list(vendor_labels), f"vendor|{PERIOD}|{county_name}",
+                                         default=next(iter(vendor_labels)), can_clear=False)
+    vendor_number = vendor_labels[picked_vendor]
+
+    category_rows = load_category_choices(PERIOD, county_name, vendor_number)
+    category_labels = labelled_choices(category_rows["category_name"].tolist(),
+                                       category_rows["category_code"].astype(str).tolist())
+    picked_category = remembered_selectbox(
+        "Category", list(category_labels), f"category|{PERIOD}|{county_name}|{vendor_number}",
+        default=next(iter(category_labels)), can_clear=False)
+    # The picker returns a label; the row in the same position holds that category's real code
+    # (which is empty for sales lines with no category).
+    picked_row = list(category_labels).index(picked_category)
+    category_code = category_rows.iloc[picked_row]["category_code"]
+
+    tiles = load_vendor_tiles(PERIOD, county_name, vendor_number).iloc[0]
+    cat = load_category_tiles(PERIOD, county_name, vendor_number).iloc[0]
     vendor = tiles["vendor_name"]
     charts.headline(
         f"In {county}, {top5.iloc[0]['vendor_name']} leads vendors with "
@@ -193,11 +268,11 @@ def vendors():
     st.markdown("**Which 5 vendors have the highest revenue in each county?**")
     charts.show(charts.ranked_bar(top5, "vendor_name", "revenue", kind="money", top=5))
 
-    shares = load_category_store_shares(PERIOD, VENDOR_COUNTY, vendor_number)
+    shares = load_category_store_shares(PERIOD, county_name, vendor_number)
     if shares.empty:
         charts.nothing_to_show()
         return
-    stores = top_category_stores(shares)
+    stores = category_stores(shares, category_code)
     # Sentence case for the category; vendor names stay as they read on the bars.
     category = str(stores.iloc[0]["category_name"]).capitalize()
     owner = f"{vendor}'" if vendor.endswith("S") else f"{vendor}'s"
@@ -228,13 +303,17 @@ def size_label(size_ml) -> str:
 
 def bottle_sizes():
     st.title("Bottle sizes")
-    county = SIZE_COUNTY.title()
-    sizes = load_bottle_sizes(PERIOD, SIZE_COUNTY)
+    county_name = county_picker("bottle-sizes")
+    if county_name is None:
+        st.info("Choose a county in the sidebar to see its bottle sizes.")
+        return
+    county = county_name.title()
+    sizes = load_bottle_sizes(PERIOD, county_name)
     if sizes.empty:
         charts.nothing_to_show()
         return
 
-    tiles = load_bottle_size_tiles(PERIOD, SIZE_COUNTY).iloc[0]
+    tiles = load_bottle_size_tiles(PERIOD, county_name).iloc[0]
     top, second = size_label(tiles["top_size_ml"]), None
     charts.headline(f"{top} is the best-selling bottle size in {county}")
 
