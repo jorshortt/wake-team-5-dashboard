@@ -95,7 +95,7 @@ def load_quarterly_change(period, quarter, county):
 def selection_note(metric: str, period: str, county: str | None) -> str:
     """The caption under a headline: the metric, its period, and its filters."""
     start, end = metrics.period_bounds(period)
-    where = county or "all counties"
+    where = county.title() if county else "all counties"
     return f"{metric}, {period} ({start:%b %d, %Y} to {end:%b %d, %Y}), {where}"
 
 
@@ -189,7 +189,7 @@ def best_buyers():
     top10 = revenue.head(10)
     charts.headline(
         f"Ten stores bought {charts.fmt(top10['revenue'].sum(), 'money')} of our revenue",
-        selection_note("Revenue (net of returns)", PERIOD, county and county.title()),
+        selection_note("Revenue (net of returns)", PERIOD, county),
     )
     st.markdown("**Which 10 stores are our best buyers by total revenue?**")
     charts.show(charts.ranked_bar(revenue, "store_name", "revenue", kind="money",
@@ -198,7 +198,7 @@ def best_buyers():
     units = load_store_units(PERIOD, county)
     charts.headline(
         f"The top 10 stores bought {charts.fmt(units.head(10)['units'].sum(), 'count')} bottles",
-        selection_note("Units (bottles, net of returns)", PERIOD, county and county.title()),
+        selection_note("Units (bottles, net of returns)", PERIOD, county),
     )
     st.markdown("**Which 10 stores are our best buyers by units?**")
     charts.show(charts.ranked_bar(units, "store_name", "units", kind="count",
