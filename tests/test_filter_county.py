@@ -46,6 +46,20 @@ COUNTY_TOP = f"""
     LIMIT 10
 """
 
+# One county's top-10 share of revenue over a half-open date range.
+COUNTY_TOP10_SHARE = f"""
+    WITH per_store AS (
+        SELECT s.store_no, SUM(s.sale_dollars) AS revenue
+        FROM sales s
+        WHERE s.ordered_on >= CAST(:start AS date) AND s.ordered_on < CAST(:next AS date)
+          AND {IN_COUNTY}
+        GROUP BY s.store_no
+    )
+    SELECT (SELECT SUM(revenue) FROM (SELECT revenue FROM per_store ORDER BY revenue DESC LIMIT 10) t)
+           / NULLIF(SUM(revenue), 0) AS share
+    FROM per_store
+"""
+
 COUNTY_STORE_NAMES = """
     SELECT store_name FROM store
     WHERE county_fips = (SELECT county_fips FROM county WHERE county_name = :county)
@@ -169,3 +183,16 @@ def test_ac3_screen4_polk_filter(engine, screen4_polk):
     ranked = int(read_sql(engine, ELIGIBLE_STORES, {**Q3, "county": "POLK"}).iloc[0, 0])
     assert 0 < ranked < 1904
     _tile(screen4_polk, f"{ranked:,}")
+
+
+def test_ac3_top10_share_tile_in_county_reconciles(engine, screen1_polk):
+    # The share tile and its prior-year comparison both use the chosen county (spec: same county).
+    this_year = read_sql(engine, COUNTY_TOP10_SHARE, {**LATEST, "county": "POLK"}).iloc[0, 0]
+    prior = read_sql(
+        engine, COUNTY_TOP10_SHARE,
+        {"start": "2024-10-01", "next": LATEST["start"], "county": "POLK"},
+    ).iloc[0, 0]
+    tile = next((m for m in screen1_polk.metric if m.label == "Top 10 share of revenue"), None)
+    assert tile is not None, f"No share tile; tiles: {[m.label for m in screen1_polk.metric]}"
+    assert tile.value == f"{float(this_year):.1%}"
+    assert f"{float(prior):.1%} prior year" in str(tile.delta)

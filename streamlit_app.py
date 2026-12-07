@@ -146,7 +146,7 @@ def county_filter(screen: str) -> str | None:
     """
     names = {name.title(): name for name in load_county_choices()["county_name"]}
     shown = remembered_selectbox("County", [ALL_COUNTIES, *names], f"county-filter|{screen}",
-                                 default=ALL_COUNTIES, can_clear=False)
+                                 default=ALL_COUNTIES, can_clear=False, placeholder=ALL_COUNTIES)
     return names.get(shown)
 
 
@@ -161,7 +161,7 @@ def best_buyers():
     county = county_filter("best-buyers")
     revenue = load_store_revenue(PERIOD, county)
     if revenue.empty:
-        charts.nothing_to_show()
+        charts.nothing_to_show(f"{PERIOD} in {county.title() if county else 'all counties'}")
         return
 
     best = revenue.iloc[0]
