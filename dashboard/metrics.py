@@ -128,6 +128,9 @@ _TILE_SQL = """
            (SELECT MAX(revenue) FROM top_rev) AS top_store_revenue,
            (SELECT SUM(revenue) FROM per_store) AS total_revenue,
            (SELECT COUNT(*) FROM per_store) AS stores_in_selection,
+           (SELECT COUNT(*) FROM store st
+            LEFT JOIN county c ON c.county_fips = st.county_fips
+            WHERE CAST(:county AS text) IS NULL OR c.county_name = :county) AS all_stores,
            (SELECT AVG(units) FROM top_units) AS top10_avg_units,
            (SELECT MAX(units) FROM top_units) AS top_store_units
 """
@@ -137,7 +140,7 @@ def store_tiles(engine: sqlalchemy.Engine, period: str, county: str | None = Non
     """The Screen 1 tile figures in one row, net of returns.
 
     Columns: top10_avg_revenue, top_store_revenue, top10_revenue, total_revenue,
-    top10_share, stores_in_selection, top10_avg_units, top_store_units, and the
+    top10_share, stores_in_selection, all_stores, top10_avg_units, top_store_units, and the
     prior-year pieces prior_top10_revenue, prior_total_revenue, prior_top10_share.
     The prior-year columns are empty (n/a) for "All available data". The prior
     year uses its own top 10 stores. `county=None` means all counties.
@@ -154,6 +157,7 @@ def store_tiles(engine: sqlalchemy.Engine, period: str, county: str | None = Non
         "total_revenue": total,
         "top10_share": top10 / total if pd.notna(top10) and total else None,
         "stores_in_selection": cur["stores_in_selection"],
+        "all_stores": cur["all_stores"],
         "top10_avg_units": cur["top10_avg_units"],
         "top_store_units": cur["top_store_units"],
         "prior_top10_revenue": None,
