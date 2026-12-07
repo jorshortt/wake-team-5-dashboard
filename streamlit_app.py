@@ -18,9 +18,9 @@ st.set_page_config(page_title="Prairie States Spirits: Sales", layout="wide")
 # so one choice carries across all four screens. It defaults to Latest year.
 PERIOD = st.sidebar.radio("Time period", metrics.PERIODS, index=0)
 
-# The county, vendor, and category pickers sit on Screens 2 and 3 (below); the
-# other filters arrive later in Phase 4, so Screens 1 and 4 still show all counties.
-COUNTY = None  # all counties
+# Screens 2 and 3 have county, vendor, and category pickers (below); Screens 1 and 4
+# have a County filter that opens on all counties.
+ALL_COUNTIES = "All counties"
 DEFAULT_COUNTY = "POLK"  # Screens 2 and 3 open on Polk
 QUARTER = metrics.quarter_choices(PERIOD)[-1]  # Screen 4: the latest complete quarter
 
@@ -138,6 +138,18 @@ def county_picker(screen: str) -> str | None:
     return names.get(shown)
 
 
+def county_filter(screen: str) -> str | None:
+    """The sidebar County filter for Screens 1 and 4: "All counties" or one county.
+
+    Returns the county's database spelling ("POLK"), or None for all counties.
+    The box cannot be emptied; an emptied box goes back to all counties.
+    """
+    names = {name.title(): name for name in load_county_choices()["county_name"]}
+    shown = remembered_selectbox("County", [ALL_COUNTIES, *names], f"county-filter|{screen}",
+                                 default=ALL_COUNTIES, can_clear=False)
+    return names.get(shown)
+
+
 def labelled_choices(names: list[str], ids: list[str]) -> dict[str, str]:
     """Picker label -> id. A name shared by two ids gets its id added so each stays distinct."""
     shared = {n for n in names if names.count(n) > 1}
@@ -146,7 +158,8 @@ def labelled_choices(names: list[str], ids: list[str]) -> dict[str, str]:
 
 def best_buyers():
     st.title("Best buyers")
-    revenue = load_store_revenue(PERIOD, COUNTY)
+    county = county_filter("best-buyers")
+    revenue = load_store_revenue(PERIOD, county)
     if revenue.empty:
         charts.nothing_to_show()
         return
@@ -155,7 +168,7 @@ def best_buyers():
     charts.headline(
         f"{best['store_name']} is our best buyer at {charts.fmt(best['revenue'], 'money')}"
     )
-    tiles = load_store_tiles(PERIOD, COUNTY).iloc[0]
+    tiles = load_store_tiles(PERIOD, county).iloc[0]
     # "All available data" has no prior year: the share tile then has no comparison.
     prior_share = tiles["prior_top10_share"]
     has_prior = prior_share is not None
@@ -176,16 +189,16 @@ def best_buyers():
     top10 = revenue.head(10)
     charts.headline(
         f"Ten stores bought {charts.fmt(top10['revenue'].sum(), 'money')} of our revenue",
-        selection_note("Revenue (net of returns)", PERIOD, COUNTY),
+        selection_note("Revenue (net of returns)", PERIOD, county and county.title()),
     )
     st.markdown("**Which 10 stores are our best buyers by total revenue?**")
     charts.show(charts.ranked_bar(revenue, "store_name", "revenue", kind="money",
                                     key="store_no", key_word="store"))
 
-    units = load_store_units(PERIOD, COUNTY)
+    units = load_store_units(PERIOD, county)
     charts.headline(
         f"The top 10 stores bought {charts.fmt(units.head(10)['units'].sum(), 'count')} bottles",
-        selection_note("Units (bottles, net of returns)", PERIOD, COUNTY),
+        selection_note("Units (bottles, net of returns)", PERIOD, county and county.title()),
     )
     st.markdown("**Which 10 stores are our best buyers by units?**")
     charts.show(charts.ranked_bar(units, "store_name", "units", kind="count",
@@ -358,9 +371,10 @@ def count_word(n: int) -> str:
 
 def growth():
     st.title("Growth and shrinkage")
-    change = load_quarterly_change(PERIOD, QUARTER, COUNTY)
+    county = county_filter("growth")
+    change = load_quarterly_change(PERIOD, QUARTER, county)
     growers, shrinkers = change["growers"], change["shrinkers"]
-    where = COUNTY or "all counties"
+    where = county.title() if county else "all counties"
     # The first quarter of the data has no quarter before it, so no store is eligible.
     if change["eligible_stores"] == 0:
         charts.nothing_to_show(f"{QUARTER} in {where}")
