@@ -413,8 +413,11 @@ def growth():
         tiles.append(top_tile(growers, "Top grower % change"))
     if not shrinkers.empty:
         tiles.append(top_tile(shrinkers, "Top shrinker % change"))
+    everyone = f"all {where} stores" if county else "all Iowa stores"
     tiles.append({"label": "Net $ change, listed stores", "value": change["net_dollar_change"],
-                  "kind": "money"})
+                  "kind": "money",
+                  "note": f"{charts.fmt(change['net_pct_change'], 'change')}; {everyone} "
+                          f"{charts.fmt(change['all_stores_pct_change'], 'change')} vs {previous}"})
     charts.kpi_row(tiles)
 
     note = quarter_note(quarter, previous, where)
