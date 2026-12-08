@@ -22,7 +22,6 @@ PERIOD = st.sidebar.radio("Time period", metrics.PERIODS, index=0)
 # have a County filter that opens on all counties.
 ALL_COUNTIES = "All counties"
 DEFAULT_COUNTY = "POLK"  # Screens 2 and 3 open on Polk
-QUARTER = metrics.quarter_choices(PERIOD)[-1]  # Screen 4: the latest complete quarter
 
 
 # Cached for ten minutes: every viewer shares one answer instead of each
@@ -148,6 +147,17 @@ def county_filter(screen: str) -> str | None:
     shown = remembered_selectbox("County", [ALL_COUNTIES, *names], f"county-filter|{screen}",
                                  default=ALL_COUNTIES, can_clear=False, placeholder=ALL_COUNTIES)
     return names.get(shown)
+
+
+def quarter_picker(screen: str) -> str:
+    """The sidebar Quarter picker for Screen 4, listing the quarters of the chosen time period.
+
+    Opens on the latest complete quarter. The box cannot be emptied; an emptied box
+    goes back to the latest quarter. Each time period keeps its own pick.
+    """
+    quarters = metrics.quarter_choices(PERIOD)
+    return remembered_selectbox("Quarter", quarters, f"quarter|{screen}|{PERIOD}",
+                                default=quarters[-1], can_clear=False, placeholder=quarters[-1])
 
 
 def labelled_choices(names: list[str], ids: list[str]) -> dict[str, str]:
@@ -371,19 +381,20 @@ def count_word(n: int) -> str:
 
 def growth():
     st.title("Growth and shrinkage")
+    quarter = quarter_picker("growth")
     county = county_filter("growth")
-    change = load_quarterly_change(PERIOD, QUARTER, county)
+    change = load_quarterly_change(PERIOD, quarter, county)
     growers, shrinkers = change["growers"], change["shrinkers"]
     where = county.title() if county else "all counties"
     # The first quarter of the data has no quarter before it, so no store is eligible.
     if change["eligible_stores"] == 0:
-        charts.nothing_to_show(f"{QUARTER} in {where}")
+        charts.nothing_to_show(f"{quarter} in {where}")
         return
 
-    previous = metrics.previous_quarter_label(QUARTER)
+    previous = metrics.previous_quarter_label(quarter)
     takeaway = []
     if not growers.empty:
-        takeaway.append(f"{growers.iloc[0]['store_name']} grew most in {QUARTER}")
+        takeaway.append(f"{growers.iloc[0]['store_name']} grew most in {quarter}")
     if not shrinkers.empty:
         takeaway.append(f"{shrinkers.iloc[0]['store_name']} fell most")
     charts.headline("; ".join(takeaway))
@@ -406,7 +417,7 @@ def growth():
                   "kind": "money"})
     charts.kpi_row(tiles)
 
-    note = quarter_note(QUARTER, previous, where)
+    note = quarter_note(quarter, previous, where)
     sections = (
         (growers, "grew", "Which 10 stores grew the most?", {"color": charts.ACCENT}),
         (shrinkers, "shrank", "Which 10 stores shrank the most?",
@@ -414,10 +425,10 @@ def growth():
     )
     for stores, verb, question, style in sections:
         if stores.empty:
-            charts.nothing_to_show(f"stores that {verb} in {QUARTER}, {where}")
+            charts.nothing_to_show(f"stores that {verb} in {quarter}, {where}")
             continue
         top = charts.fmt(stores.iloc[0]["pct_change"], "change")
-        charts.headline(f"{count_word(len(stores))} stores {verb} by up to {top} in {QUARTER}", note)
+        charts.headline(f"{count_word(len(stores))} stores {verb} by up to {top} in {quarter}", note)
         st.markdown(f"**{question}**")
         charts.show(charts.ranked_bar(stores, "store_name", "pct_change", kind="change",
                                         key="store_no", key_word="store", **style))

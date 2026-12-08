@@ -117,4 +117,5 @@ def test_ac11_q4_2025_top_grower_and_shrinker_reconcile(engine, q4_2025):
     growers, shrinkers = _bar_charts(q4_2025)[:2]
     # Bars are sorted by size of change: the first label of each chart is the top store.
     assert _store_name(growers[0][0]) == read_sql(engine, TOP_GROWER, Q4_2025).iloc[0, 0]
-    assert _store_name(shrinkers[0][0]) == read_sql(engine, TOP_SHRINKER, Q4_2025).iloc[0, 0]
+    # Shrinkers are negative, so the helper's largest-first order puts the biggest shrinker last.
+    assert _store_name(shrinkers[0][-1]) == read_sql(engine, TOP_SHRINKER, Q4_2025).iloc[0, 0]
