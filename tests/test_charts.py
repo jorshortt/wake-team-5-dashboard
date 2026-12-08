@@ -49,6 +49,17 @@ def test_trend_line_labels_the_latest_value():
     assert fig.layout.annotations[0].text == "120"
 
 
+def test_headline_shows_two_dollar_amounts_as_text_not_a_formula():
+    def page():
+        from dashboard import charts
+
+        charts.headline("Growers added $5, shrinkers lost $7", "From $1 to $2")
+
+    app = AppTest.from_function(page).run()
+    assert app.subheader[0].value == "Growers added \\$5, shrinkers lost \\$7"
+    assert app.caption[0].value == "From \\$1 to \\$2"
+
+
 def test_kpi_row_shows_each_tile_with_its_comparison():
     def page():
         from dashboard import charts

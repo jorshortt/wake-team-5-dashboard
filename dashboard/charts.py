@@ -54,10 +54,13 @@ def headline(takeaway: str, note: str = "") -> None:
 
     takeaway: the answer, with its number ("The South earns 35% of sales").
     note: the metric, its period, and its filters, from the spec.
+
+    Streamlit reads the text between two dollar signs as a math formula, so
+    each dollar sign is escaped to show as a plain "$".
     """
-    st.subheader(takeaway)
+    st.subheader(takeaway.replace("$", "\\$"))
     if note:
-        st.caption(note)
+        st.caption(note.replace("$", "\\$"))
 
 
 def statement(fact: str, action: str) -> None:
