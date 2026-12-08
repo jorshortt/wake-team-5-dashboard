@@ -1,8 +1,8 @@
 # Design
 
 How the dashboard looks: each screen as drawn, and the style rules every
-chart follows. `/dashkit:design` draws the screens from `spec.md` and builds
-`mockup.py`; `/dashkit:review-dashboard` checks the finished app against this
+chart follows. `/dashkit:design` draws the screens from `spec.md`;
+`/dashkit:review-dashboard` checks the finished app against this
 file. The rules live in code in `dashboard/charts.py` and
 `.streamlit/config.toml`; change a rule here and there together. Once the
 dashboard is finished, the team makes the look its own in Make it yours
