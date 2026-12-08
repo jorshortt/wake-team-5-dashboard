@@ -190,7 +190,9 @@ def best_buyers():
          "delta": tiles["top10_share"] - prior_share if has_prior else None,
          # The change is often under 0.1 points, so name last year's share too.
          "versus": f"vs {charts.fmt(prior_share, 'percent')} prior year" if has_prior else None},
-        {"label": "Stores in selection", "value": tiles["stores_in_selection"], "kind": "count"},
+        {"label": "Stores in selection", "value": tiles["stores_in_selection"], "kind": "count",
+         "note": f"of {charts.fmt(tiles['all_stores'], 'count')} stores in "
+                 f"{f'{county.title()} County' if county else 'Iowa'}"},
         {"label": "Top store units", "value": tiles["top_store_units"], "kind": "count",
          "delta": tiles["top_store_units"] - tiles["top10_avg_units"],
          "versus": "vs top-10 average"},
@@ -413,8 +415,11 @@ def growth():
         tiles.append(top_tile(growers, "Top grower % change"))
     if not shrinkers.empty:
         tiles.append(top_tile(shrinkers, "Top shrinker % change"))
+    everyone = f"all {where} stores" if county else "all Iowa stores"
     tiles.append({"label": "Net $ change, listed stores", "value": change["net_dollar_change"],
-                  "kind": "money"})
+                  "kind": "money",
+                  "note": f"{charts.fmt(change['net_pct_change'], 'change')}; {everyone} "
+                          f"{charts.fmt(change['all_stores_pct_change'], 'change')} vs {previous}"})
     charts.kpi_row(tiles)
 
     note = quarter_note(quarter, previous, where)

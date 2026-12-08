@@ -69,6 +69,8 @@ def kpi_row(tiles: list[dict]) -> None:
     year"). A tile that names a comparison but has no delta shows "n/a"
     against it, in gray. "neutral": True shows the delta in gray too, for a
     comparison whose rise or fall is neither good nor bad news on its own.
+    "note" is a comparison in words, such as "of 90 stores", shown in gray
+    with no sign or arrow.
     """
     for column, tile in zip(st.columns(len(tiles)), tiles):
         delta, color = None, "normal"
@@ -84,7 +86,11 @@ def kpi_row(tiles: list[dict]) -> None:
                 color = "off"
         elif tile.get("versus"):
             delta, color = f"n/a {tile['versus']}", "off"
-        column.metric(tile["label"], fmt(tile["value"], tile["kind"]), delta, delta_color=color)
+        arrow = "auto"
+        if tile.get("note"):
+            delta, color, arrow = tile["note"], "off", "off"
+        column.metric(tile["label"], fmt(tile["value"], tile["kind"]), delta,
+                      delta_color=color, delta_arrow=arrow)
 
 
 def ranked_bar(

@@ -128,6 +128,9 @@ _TILE_SQL = """
            (SELECT MAX(revenue) FROM top_rev) AS top_store_revenue,
            (SELECT SUM(revenue) FROM per_store) AS total_revenue,
            (SELECT COUNT(*) FROM per_store) AS stores_in_selection,
+           (SELECT COUNT(*) FROM store st
+            LEFT JOIN county c ON c.county_fips = st.county_fips
+            WHERE CAST(:county AS text) IS NULL OR c.county_name = :county) AS all_stores,
            (SELECT AVG(units) FROM top_units) AS top10_avg_units,
            (SELECT MAX(units) FROM top_units) AS top_store_units
 """
@@ -137,7 +140,7 @@ def store_tiles(engine: sqlalchemy.Engine, period: str, county: str | None = Non
     """The Screen 1 tile figures in one row, net of returns.
 
     Columns: top10_avg_revenue, top_store_revenue, top10_revenue, total_revenue,
-    top10_share, stores_in_selection, top10_avg_units, top_store_units, and the
+    top10_share, stores_in_selection, all_stores, top10_avg_units, top_store_units, and the
     prior-year pieces prior_top10_revenue, prior_total_revenue, prior_top10_share.
     The prior-year columns are empty (n/a) for "All available data". The prior
     year uses its own top 10 stores. `county=None` means all counties.
@@ -154,6 +157,7 @@ def store_tiles(engine: sqlalchemy.Engine, period: str, county: str | None = Non
         "total_revenue": total,
         "top10_share": top10 / total if pd.notna(top10) and total else None,
         "stores_in_selection": cur["stores_in_selection"],
+        "all_stores": cur["all_stores"],
         "top10_avg_units": cur["top10_avg_units"],
         "top_store_units": cur["top_store_units"],
         "prior_top10_revenue": None,
@@ -449,7 +453,11 @@ def quarterly_change(
         prior_quarter_pct_change (the same store's change in the quarter
         before; empty, shown as n/a, with no revenue the quarter before that);
       eligible_stores: how many stores qualify for ranking;
-      net_dollar_change: the dollar change of the 20 listed stores added up.
+      net_dollar_change: the dollar change of the 20 listed stores added up;
+      net_pct_change: net_dollar_change as a fraction of those stores'
+        previous-quarter revenue (None with no listed stores);
+      all_stores_pct_change: the revenue change of every store in the county
+        (or Iowa) from the previous quarter, with no $5,000 rule.
     Only stores with at least $5,000 in the previous quarter and some revenue
     in the selected quarter are ranked; ties are broken by store number.
     """
@@ -479,11 +487,17 @@ def quarterly_change(
                  .sort_values(["pct_change", "store_no"], ascending=[True, True]).head(10))
     growers = growers[_QUARTERLY_COLUMNS].reset_index(drop=True)
     shrinkers = shrinkers[_QUARTERLY_COLUMNS].reset_index(drop=True)
+    net = float(growers["dollar_change"].sum() + shrinkers["dollar_change"].sum())
+    listed_previous = float(growers["previous_revenue"].sum() + shrinkers["previous_revenue"].sum())
+    all_previous = float(df["previous_revenue"].sum())
     return {
         "growers": growers,
         "shrinkers": shrinkers,
         "eligible_stores": len(eligible),
-        "net_dollar_change": float(growers["dollar_change"].sum() + shrinkers["dollar_change"].sum()),
+        "net_dollar_change": net,
+        "net_pct_change": net / listed_previous if listed_previous else None,
+        "all_stores_pct_change": (float(df["revenue"].sum()) - all_previous) / all_previous
+                                 if all_previous else None,
     }
 
 # Screen 2 follow-up: each store's share of a vendor's categories (Issue #16).
