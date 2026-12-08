@@ -119,3 +119,12 @@ def test_ac11_q4_2025_top_grower_and_shrinker_reconcile(engine, q4_2025):
     assert _store_name(growers[0][0]) == read_sql(engine, TOP_GROWER, Q4_2025).iloc[0, 0]
     # Shrinkers are negative, so the helper's largest-first order puts the biggest shrinker last.
     assert _store_name(shrinkers[0][-1]) == read_sql(engine, TOP_SHRINKER, Q4_2025).iloc[0, 0]
+
+
+def test_first_quarter_has_nothing_to_compare_and_does_not_crash():
+    # Q1 2023 is the first quarter of the data: no quarter before it, so no store is ranked.
+    app = _growth_screen(PERIODS[-1])
+    _quarter_picker(app).select("Q1 2023").run()
+    assert not app.exception, f"Picking Q1 2023 raised an error: {app.exception}"
+    notes = [i.value for i in app.info]
+    assert any("Q1 2023" in n and n.startswith("No data for") for n in notes), f"No 'nothing to show' note: {notes}"
