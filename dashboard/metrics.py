@@ -449,7 +449,11 @@ def quarterly_change(
         prior_quarter_pct_change (the same store's change in the quarter
         before; empty, shown as n/a, with no revenue the quarter before that);
       eligible_stores: how many stores qualify for ranking;
-      net_dollar_change: the dollar change of the 20 listed stores added up.
+      net_dollar_change: the dollar change of the 20 listed stores added up;
+      net_pct_change: net_dollar_change as a fraction of those stores'
+        previous-quarter revenue (None with no listed stores);
+      all_stores_pct_change: the revenue change of every store in the county
+        (or Iowa) from the previous quarter, with no $5,000 rule.
     Only stores with at least $5,000 in the previous quarter and some revenue
     in the selected quarter are ranked; ties are broken by store number.
     """
@@ -479,11 +483,17 @@ def quarterly_change(
                  .sort_values(["pct_change", "store_no"], ascending=[True, True]).head(10))
     growers = growers[_QUARTERLY_COLUMNS].reset_index(drop=True)
     shrinkers = shrinkers[_QUARTERLY_COLUMNS].reset_index(drop=True)
+    net = float(growers["dollar_change"].sum() + shrinkers["dollar_change"].sum())
+    listed_previous = float(growers["previous_revenue"].sum() + shrinkers["previous_revenue"].sum())
+    all_previous = float(df["previous_revenue"].sum())
     return {
         "growers": growers,
         "shrinkers": shrinkers,
         "eligible_stores": len(eligible),
-        "net_dollar_change": float(growers["dollar_change"].sum() + shrinkers["dollar_change"].sum()),
+        "net_dollar_change": net,
+        "net_pct_change": net / listed_previous if listed_previous else None,
+        "all_stores_pct_change": (float(df["revenue"].sum()) - all_previous) / all_previous
+                                 if all_previous else None,
     }
 
 # Screen 2 follow-up: each store's share of a vendor's categories (Issue #16).

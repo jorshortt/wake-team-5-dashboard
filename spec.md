@@ -50,7 +50,7 @@
 | Top size lead over 2nd place | units of the top bottle size - units of the second | 3 |
 | Top size share of units | units of the top size / all units in the county; also for the prior year | 3 |
 | Prior-quarter change | the same store's percent change in the previous quarter; "n/a" if it had no revenue the quarter before that | 4 |
-| Net dollar change | sum of the dollar change of the 20 listed stores (10 growers and 10 shrinkers) | 4 |
+| Net dollar change | sum of the dollar change of the 20 listed stores (10 growers and 10 shrinkers), shown with that sum as a percent of the same stores' previous-quarter revenue, beside the revenue change of all stores in the selected county (or all of Iowa) from the previous quarter, with no $5,000 rule | 4 |
 
 ## Data sources
 
@@ -107,7 +107,7 @@ All values below are for "Latest year" (2025-10-01 to 2026-09-30), net of return
 - **AC-16** (question 2, category tile): Given Latest year, Polk and DIAGEO AMERICAS, then its top category CANADIAN WHISKIES is 26.3% of its Polk revenue ($5,203,003.44 of $19,789,950.42) vs an average category share of 3.3% (100% / 30 categories).
 - **AC-17** (question 2, dropdown): Given Latest year, Polk and DIAGEO AMERICAS, when Screen 2 loads, then the category dropdown defaults to CANADIAN WHISKIES.
 - **AC-18** (question 3, tiles): Given Latest year and Polk, when Screen 3 loads, then 750 mL leads 1000 mL by 1,104,075 units (2,153,874 vs 1,049,799) and holds 31.7% of Polk's 6,787,564 units, vs 31.5% in the prior year (2,174,023 of 6,896,813).
-- **AC-19** (question 4, tiles): Given Q3 2026 and all counties, when Screen 4 loads, then HY-VEE FAST AND FRESH #5 (7584) / URBANDALE shows +13.7% for Q2 2026 ($18,061.67 to $20,536.10) beside its -99.4%; NEWTON QUICKSTOP / NEWTON shows n/a (no Q1 2026 revenue); and the 20 listed stores net -$2,680.81 (growers +$434,336.78, shrinkers -$437,017.59).
+- **AC-19** (question 4, tiles): Given Q3 2026 and all counties, when Screen 4 loads, then HY-VEE FAST AND FRESH #5 (7584) / URBANDALE shows +13.7% for Q2 2026 ($18,061.67 to $20,536.10) beside its -99.4%; NEWTON QUICKSTOP / NEWTON shows n/a (no Q1 2026 revenue); and the 20 listed stores net -$2,680.81 (growers +$434,336.78, shrinkers -$437,017.59), shown as "-0.4%; all Iowa stores +0.7% vs Q2 2026" (the 20 stores had $702,043.14 in Q2 2026; all stores went from $104,062,066.70 to $104,777,964.15).
 - **AC-20** (all questions): Given All available data, when any "vs prior year" tile loads, then it shows "n/a".
 
 ## Out of scope
