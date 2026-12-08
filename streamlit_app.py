@@ -7,6 +7,8 @@ Rule for a public app on a shared login: no box where a viewer can type SQL.
 Filters (dropdowns, sliders, dates) pass values to the queries as parameters.
 """
 
+from pathlib import Path
+
 import pandas as pd
 import streamlit as st
 
@@ -14,9 +16,11 @@ from dashboard import charts, db, metrics
 
 st.set_page_config(page_title="Prairie States Spirits: Sales", layout="wide")
 
-# The Time period filter sits in the sidebar, above every screen's own content,
-# so one choice carries across all four screens. It defaults to Latest year.
-PERIOD = st.sidebar.radio("Time period", metrics.PERIODS, index=0)
+BRIEF = Path(__file__).parent / "briefs" / "stakeholder-email.md"
+ASSETS = Path(__file__).parent / "assets"
+
+# The bottle from the logo, small, at the top of the sidebar on every screen.
+st.logo(str(ASSETS / "logo-bottle.png"), size="large")
 
 # Screens 2 and 3 have county, vendor, and category pickers (below); Screens 1 and 4
 # have a County filter that opens on all counties.
@@ -164,6 +168,40 @@ def labelled_choices(names: list[str], ids: list[str]) -> dict[str, str]:
     """Picker label -> id. A name shared by two ids gets its id added so each stays distinct."""
     shared = {n for n in names if names.count(n) > 1}
     return {(f"{n} ({i})" if n in shared else n): i for n, i in zip(names, ids)}
+
+
+def period_filter() -> str:
+    """The sidebar Time period filter: one choice for all four screens, Latest year to start.
+
+    The cover does not draw it, and Streamlit forgets a filter that is not drawn,
+    so the choice is also saved and put back on return.
+    """
+    if "period" not in st.session_state:
+        st.session_state["period"] = st.session_state.get("saved_period", metrics.PERIODS[0])
+    st.session_state["saved_period"] = st.sidebar.radio("Time period", metrics.PERIODS, key="period")
+    return st.session_state["saved_period"]
+
+
+def cover():
+    """Where the app opens: the point in one line, beside the stakeholder brief, word for word."""
+    tiles = load_store_tiles(metrics.PERIODS[0], None).iloc[0]
+    left, right = st.columns([5, 6], gap="large")
+    with left:
+        st.image(str(ASSETS / "logo.png"), width=360)
+        st.caption("Database: `prairie_spirits`")
+        charts.statement(
+            f"Ten stores bring in {charts.fmt(tiles['top10_share'], 'percent')} of our revenue.",
+            "Start there.",
+        )
+        start, end = metrics.period_bounds(metrics.PERIODS[0])
+        st.caption(f"Out of {charts.fmt(tiles['stores_in_selection'], 'count')} Iowa stores that bought from us, "
+                   f"{start:%b %d, %Y} to {end:%b %d, %Y}. Revenue is net of returns.")
+        st.page_link(BEST_BUYERS, label="**See the ten stores**", icon=":material/arrow_forward:")
+    # Read from the file, so the cover always shows the brief exactly as it was written.
+    heading, letter = BRIEF.read_text(encoding="utf-8").split(chr(10), 1)
+    with right.container(border=True):
+        st.caption(heading.lstrip("# "))
+        st.markdown(letter.strip())
 
 
 def best_buyers():
@@ -453,10 +491,15 @@ def growth():
     )
 
 
-pages = st.navigation([
-    st.Page(best_buyers, title="1. Best buyers", url_path="best-buyers", default=True),
+COVER = st.Page(cover, title="Cover", url_path="cover", default=True)
+BEST_BUYERS = st.Page(best_buyers, title="1. Best buyers", url_path="best-buyers")
+page = st.navigation([
+    COVER,
+    BEST_BUYERS,
     st.Page(vendors, title="2. Vendors", url_path="vendors"),
     st.Page(bottle_sizes, title="3. Bottle sizes", url_path="bottle-sizes"),
     st.Page(growth, title="4. Growth and shrinkage", url_path="growth"),
 ])
-pages.run()
+if page != COVER:
+    PERIOD = period_filter()
+page.run()

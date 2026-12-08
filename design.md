@@ -24,6 +24,24 @@ dashboard is finished, the team makes the look its own in Make it yours
 | 4. Growth and shrinkage | Q4: top 10 growers and top 10 shrinkers (% change) | Two horizontal ranked bar charts, growers in the accent color, shrinkers in red | Ranking by size; red for a loss | Stores eligible for ranking; top grower's % change; top shrinker's % change |
 | 4. Growth and shrinkage | Q4 follow-up: dollar change per store | Table beside the bars (store, % change, dollar change) | Exact values someone will look up | Net dollar change across the listed stores |
 
+### Cover
+
+```
++-- Sidebar ------+  [ Logo ]                          +-- Stakeholder brief ------------+
+| (bottle mark)   |  Database: prairie_spirits         | From: Diana Park                |
+| Cover           |                                    | The email, word for word,       |
+| 1. Best buyers  |  Ten stores bring in 14.6% of      | read from briefs/               |
+| 2. Vendors      |  our revenue. Start there.         |   stakeholder-email.md          |
+| 3. Bottle sizes |  Caption: out of 2,260 stores,     |                                 |
+| 4. Growth ...   |    the period, net of returns      |                                 |
+| (no filters)    |  -> See the ten stores (Screen 1)  |                                 |
++-----------------+                                    +---------------------------------+
+```
+
+The numbers are Screen 1's top-10 share and store count for the latest year
+and all counties. The logo is `assets/logo.png`; its bottle
+(`assets/logo-bottle.png`) sits at the top of the sidebar on every screen.
+
 ### Screen 1: Best buyers
 
 ```

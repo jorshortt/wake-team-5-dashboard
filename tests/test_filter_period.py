@@ -80,7 +80,7 @@ SCREENS = {
 
 @pytest.fixture
 def app(engine):
-    """A fresh app on its first screen with every filter at its default."""
+    """A fresh app on its cover page, with every filter at its default."""
     started = AppTest.from_file(str(APP), default_timeout=120).run()
     assert not started.exception, f"The app raised an error on load: {started.exception}"
     return started
@@ -88,10 +88,8 @@ def app(engine):
 
 def _open(app, url_path):
     """Go to a screen by its web address (the menu's pages are functions, not files)."""
-    # The default page (Screen 1) is registered under an empty web address.
-    wanted = "" if url_path == "best-buyers" else url_path
     page = next(
-        (h for h, info in app._registered_pages.items() if info.get("url_pathname") == wanted),
+        (h for h, info in app._registered_pages.items() if info.get("url_pathname") == url_path),
         None,
     )
     assert page, f"The page menu has no page at /{url_path}"

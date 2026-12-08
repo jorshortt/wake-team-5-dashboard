@@ -60,6 +60,15 @@ def headline(takeaway: str, note: str = "") -> None:
         st.caption(note)
 
 
+def statement(fact: str, action: str) -> None:
+    """The cover's one big line: a fact, then what to do about it in the accent color."""
+    st.markdown(
+        f'<p style="font-size:2.6rem;font-weight:700;line-height:1.2;margin:1.5rem 0 1rem">{fact} '
+        f'<span style="color:{ACCENT}">{action}</span></p>',
+        unsafe_allow_html=True,
+    )
+
+
 def kpi_row(tiles: list[dict]) -> None:
     """A row of headline numbers, each against a comparison.
 

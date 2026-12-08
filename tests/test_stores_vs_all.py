@@ -35,6 +35,10 @@ def _tile(app):
 
 def test_ac14_tile_shows_all_iowa_then_the_picked_county(engine):
     app = AppTest.from_file(str(APP), default_timeout=120).run()
+    # The app opens on the cover, so go to Screen 1 by its web address.
+    app._page_hash = next(h for h, info in app._registered_pages.items()
+                          if info.get("url_pathname") == "best-buyers")
+    app.run()
     assert not app.exception
     assert _tile(app).value == "2,260"
     assert _tile(app).delta == "of 2,613 stores in Iowa"

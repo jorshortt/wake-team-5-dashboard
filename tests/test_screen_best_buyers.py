@@ -39,9 +39,14 @@ INDEPENDENT_TOP10 = """
 
 @pytest.fixture(scope="module")
 def screen1(engine):
-    """The app as it first loads: Screen 1 with its default filters."""
+    """Screen 1 as it first loads, with its default filters."""
     app = AppTest.from_file(str(APP), default_timeout=120).run()
     assert not app.exception, f"The app raised an error on load: {app.exception}"
+    # The app opens on the cover, so go to Screen 1 by its web address.
+    app._page_hash = next(h for h, info in app._registered_pages.items()
+                          if info.get("url_pathname") == "best-buyers")
+    app.run()
+    assert not app.exception, f"Screen 1 raised an error on load: {app.exception}"
     return app
 
 
