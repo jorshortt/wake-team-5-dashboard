@@ -305,14 +305,14 @@ def vendors():
     count = {1: "One store takes", 2: "Two stores take", 3: "Three stores take"}[len(lead)]
     charts.headline(
         f"{count} {charts.fmt(lead['share'].sum(), 'percent')} of {owner} {category} in {county}",
-        selection_note(f"Share of {owner} {category} revenue (net of returns)", PERIOD, county),
+        selection_note(f"Share of {owner} {category} revenue (net of returns); "
+                       f"the table lists every store that bought it, with exact values", PERIOD, county),
     )
     st.markdown(
         "**For each vendor, what share of its revenue in each category goes to each store?**"
     )
     charts.show(charts.ranked_bar(stores, "store_name", "share", kind="percent",
                                     key="store_no", key_word="store"))
-    st.caption(f"Every {county} store that bought {owner} {category}, with exact values")
     charts.table(
         stores[["store_name", "share", "store_revenue"]].rename(columns={
             "store_name": "Store", "share": "Share", "store_revenue": "Revenue ($)",
