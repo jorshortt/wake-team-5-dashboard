@@ -110,6 +110,32 @@ def prior_period_bounds(period: str) -> tuple[date, date] | None:
     raise ValueError(f"Unknown period {period!r}; choose one of {PERIODS}")
 
 
+def prior_store_revenue(engine: sqlalchemy.Engine, period: str, county: str | None = None) -> pd.DataFrame:
+    """Each store's revenue in the same 12 months one year earlier, highest first.
+
+    Same columns as `store_revenue`; no rows for "All available data", which has
+    no prior year.
+    """
+    prior = prior_period_bounds(period)
+    if prior is None:
+        return pd.DataFrame(columns=["store_no", "store_name", "county_name", "revenue"])
+    sql = _STORE_TOTAL_SQL.format(measure="s.sale_dollars", name="revenue")
+    return read_sql(engine, sql, {"start": prior[0], "end": prior[1], "county": county})
+
+
+def top10_declines(engine: sqlalchemy.Engine, period: str) -> pd.DataFrame:
+    """How many of the period's top 10 stores by revenue bought less than a year earlier, and by how much.
+
+    One row: stores, dollars_lost (added up over those stores only). A store with
+    no sales the year before has nothing to fall from, so it is not counted.
+    """
+    prior = prior_store_revenue(engine, period).set_index("store_no")["revenue"].astype(float)
+    top10 = store_revenue(engine, period).head(10)
+    lost = top10["store_no"].map(prior).astype(float) - top10["revenue"].astype(float)
+    lost = lost[lost > 0]
+    return pd.DataFrame([{"stores": len(lost), "dollars_lost": lost.sum()}])
+
+
 # One row per store for a date range; the top-10 pieces are added up from it.
 _TILE_SQL = """
     WITH per_store AS (
@@ -453,6 +479,9 @@ def quarterly_change(
         prior_quarter_pct_change (the same store's change in the quarter
         before; empty, shown as n/a, with no revenue the quarter before that);
       eligible_stores: how many stores qualify for ranking;
+      eligible_gained, eligible_lost: the dollars added by every ranked store
+        that grew, and lost by every one that shrank (both positive);
+      eligible_previous: the ranked stores' previous-quarter revenue;
       net_dollar_change: the dollar change of the 20 listed stores added up;
       net_pct_change: net_dollar_change as a fraction of those stores'
         previous-quarter revenue (None with no listed stores);
@@ -494,6 +523,9 @@ def quarterly_change(
         "growers": growers,
         "shrinkers": shrinkers,
         "eligible_stores": len(eligible),
+        "eligible_gained": float(eligible["dollar_change"].clip(lower=0).sum()),
+        "eligible_lost": float(-eligible["dollar_change"].clip(upper=0).sum()),
+        "eligible_previous": float(eligible["previous_revenue"].sum()),
         "net_dollar_change": net,
         "net_pct_change": net / listed_previous if listed_previous else None,
         "all_stores_pct_change": (float(df["revenue"].sum()) - all_previous) / all_previous

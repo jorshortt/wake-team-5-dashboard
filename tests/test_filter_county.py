@@ -100,8 +100,8 @@ def _screen(url_path, county=None):
 
 
 def _store_names(labels):
-    """Chart labels as store names: a repeated name carries "(store 123)" on the chart."""
-    return [re.sub(r" \(store \d+\)$", "", label) for label in labels]
+    """Chart labels as store names, in the database's capitals: a repeated name carries "(store 123)" on the chart."""
+    return [re.sub(r" \(store \d+\)$", "", label).upper() for label in labels]
 
 
 def _county_stores(engine, county):
@@ -125,7 +125,7 @@ def test_ac3_polk_filter(engine, screen1_polk):
     polk = _county_stores(engine, "POLK")
 
     # AC-3: the top two by revenue are the spec's two Polk stores, in order.
-    assert revenue[0][:2] == ["HY-VEE #3 / BDI / DES MOINES", "CENTRAL CITY 2"]
+    assert _store_names(revenue[0][:2]) == ["HY-VEE #3 / BDI / DES MOINES", "CENTRAL CITY 2"]
 
     # AC-3: both lists show only Polk stores.
     assert set(_store_names(revenue[0])) <= polk, "The revenue list has a store outside Polk"
@@ -145,7 +145,7 @@ def test_ac3_all_counties_is_the_default(engine, url_path):
     assert "all" in str(county.value).lower(), f"The County filter opens on {county.value!r}, not all counties"
     if url_path == "best-buyers":
         # Left alone, Screen 1 still shows AC-1's all-county leaders.
-        assert _bar_charts(app)[0][0][:3] == [
+        assert _store_names(_bar_charts(app)[0][0][:3]) == [
             "HY-VEE #3 / BDI / DES MOINES",
             "CENTRAL CITY 2",
             "ANOTHER ROUND / DEWITT",
@@ -163,7 +163,7 @@ def test_ac3_top_store_in_county_reconciles(engine, county):
     # The best-buyer headline names the county's own top store, and the tile shows its revenue.
     labels, _ = _bar_charts(app)[0]
     assert _store_names(labels)[0] == top_store
-    assert any(top_store in s.value for s in app.subheader), (
+    assert any(top_store in s.value.upper() for s in app.subheader), (
         f"No headline names {top_store}; headlines: {[s.value for s in app.subheader]}"
     )
     _tile(app, f"${top_revenue:,.0f}")

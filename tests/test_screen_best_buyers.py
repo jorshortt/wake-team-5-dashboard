@@ -39,9 +39,14 @@ INDEPENDENT_TOP10 = """
 
 @pytest.fixture(scope="module")
 def screen1(engine):
-    """The app as it first loads: Screen 1 with its default filters."""
+    """Screen 1 as it first loads, with its default filters."""
     app = AppTest.from_file(str(APP), default_timeout=120).run()
     assert not app.exception, f"The app raised an error on load: {app.exception}"
+    # The app opens on the cover, so go to Screen 1 by its web address.
+    app._page_hash = next(h for h, info in app._registered_pages.items()
+                          if info.get("url_pathname") == "best-buyers")
+    app.run()
+    assert not app.exception, f"Screen 1 raised an error on load: {app.exception}"
     return app
 
 
@@ -83,7 +88,7 @@ def test_ac1_screen(engine, screen1):
     labels, values = charts[0]  # the first chart is revenue (design.md, Screen 1)
 
     # AC-1: the three best buyers by revenue, in order, at the spec's values.
-    assert labels[:3] == [
+    assert [v.upper() for v in labels[:3]] == [
         "HY-VEE #3 / BDI / DES MOINES",
         "CENTRAL CITY 2",
         "ANOTHER ROUND / DEWITT",
@@ -93,7 +98,7 @@ def test_ac1_screen(engine, screen1):
     # Reconciliation: all ten bars equal an independent top 10 from the sales table.
     independent = _independent_top10(engine, "sale_dollars")
     assert len(labels) == 10
-    assert labels == list(independent["store_name"])
+    assert [v.upper() for v in labels] == list(independent["store_name"])
     assert [round(float(v), 2) for v in values] == [round(float(v), 2) for v in independent["total"]]
 
 
@@ -103,7 +108,7 @@ def test_ac2_screen(engine, screen1):
     labels, values = charts[1]  # the second chart is units (design.md, Screen 1)
 
     # AC-2: the three best buyers by bottles, in order, at the spec's values.
-    assert labels[:3] == [
+    assert [v.upper() for v in labels[:3]] == [
         "HY-VEE #3 / BDI / DES MOINES",
         "CENTRAL CITY 2",
         "HY-VEE WINE AND SPIRITS #1 (1281) / IOWA CITY",
@@ -113,7 +118,7 @@ def test_ac2_screen(engine, screen1):
     # Reconciliation: all ten bars equal an independent top 10 from the sales table.
     independent = _independent_top10(engine, "bottles_sold")
     assert len(labels) == 10
-    assert labels == list(independent["store_name"])
+    assert [v.upper() for v in labels] == list(independent["store_name"])
     assert [int(v) for v in values] == [int(v) for v in independent["total"]]
 
 

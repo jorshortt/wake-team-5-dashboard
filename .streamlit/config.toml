@@ -1,10 +1,18 @@
-# The dashboard's theme. primaryColor matches ACCENT in dashboard/charts.py;
+# The dashboard's theme. primaryColor matches PLUM in dashboard/charts.py;
 # change the two together, and the rule in design.md with them. The look
 # is the team's to change in Make it yours.
 [theme]
 base = "light"
-primaryColor = "#1F5FA8"
-backgroundColor = "#FFFFFF"
-secondaryBackgroundColor = "#F4F6F8"
-textColor = "#1F2933"
+primaryColor = "#7B2D8B"
+# A warm cream page, like the paper of a bottle label.
+backgroundColor = "#FBF7EF"
+secondaryBackgroundColor = "#F3ECDF"
+textColor = "#1E2A38"
 font = "sans serif"
+# The logo's lettering, from Google Fonts; matches FONT in dashboard/charts.py.
+headingFont = "'Playfair Display':https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400..900&display=swap, Georgia, serif"
+
+# A soft lavender sidebar, from the logo's pour, with white filter boxes.
+[theme.sidebar]
+backgroundColor = "#EFE8F4"
+secondaryBackgroundColor = "#FFFFFF"

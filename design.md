@@ -24,6 +24,37 @@ dashboard is finished, the team makes the look its own in Make it yours
 | 4. Growth and shrinkage | Q4: top 10 growers and top 10 shrinkers (% change) | Two horizontal ranked bar charts, growers in the accent color, shrinkers in red | Ranking by size; red for a loss | Stores eligible for ranking; top grower's % change; top shrinker's % change |
 | 4. Growth and shrinkage | Q4 follow-up: dollar change per store | Table beside the bars (store, % change, dollar change) | Exact values someone will look up | Net dollar change across the listed stores |
 
+### Cover
+
+```
++-- Sidebar ------+  [ Logo ]                          +-- Stakeholder brief ------------+
+| (bottle mark)   |  Database: prairie_spirits         | From: Diana Park                |
+| Cover           |                                    | The email, word for word,       |
+| 1. Best buyers  |  Six of our ten best buyers        | read from briefs/               |
+| 2. Vendors      |  bought less. Call them first.     |   stakeholder-email.md          |
+| 3. Bottle sizes |  Caption: 14.6% of revenue, the    |                                 |
+| 4. Growth ...   |    the period, net of returns      |                                 |
+| (no filters)    |  -> See the ten stores (Screen 1)  |                                 |
++-----------------+                                    +---------------------------------+
+```
+
+The big line counts the latest year's top 10 stores that bought less than the
+year before. The caption has their combined drop, Screen 1's top-10 share, and
+its store count, all counties. The logo is `assets/logo.png`; its bottle
+(`assets/logo-bottle.png`) sits at the top of the sidebar on every screen.
+
+### Added in Make it yours
+
+| Screen | Added | Where |
+|---|---|---|
+| 1. Best buyers | Top 10 stores, this year vs last year | In place of the revenue bars, which move to an appendix at the bottom. "All available data" has no last year, so it shows the revenue bars and a line saying why |
+| 2. Vendors | 100 squares: the top three stores' share of the category | Above the store share bars |
+| 3. Bottle sizes | Columns in size order, minis added up | Below the ranked bars |
+| 4. Growth and shrinkage | Dollars lost vs dollars added, all ranked stores | In the opening takeaway, and as a chart under the headline numbers |
+| 4. Growth and shrinkage | The listed shrinkers by dollars lost, and a "So what" line | After the shrinkers chart |
+
+The drawings below show each screen as first built.
+
 ### Screen 1: Best buyers
 
 ```
@@ -112,7 +143,12 @@ dashboard is finished, the team makes the look its own in Make it yours
 
 ## Make it yours
 
-<What your team made its own, and why, in a few sentences, in your own words. Written at the end of /dashkit:make-it-yours.>
+We gave the dashboard our own logo, with a font to match. We also changed the
+colors to cream and lavender to give it a more tasteful, "winery" kind of feel.
+We shortened the numbers so they're easy to read: instead of all the extra
+digits, it just reads "$13.4M". We also wanted to emphasize the underlying point
+on the cover, so we added the logo and titled it with who Mr. Martin should
+contact.
 
 ---
 
@@ -144,6 +180,11 @@ change, with this file updated in the same commit.
 | Change over time | A line | `charts.trend_line` |
 | Shares of a whole (up to five parts) | Horizontal bars of percentages, not a pie | `charts.ranked_bar(kind="percent")` |
 | Exact values someone will look up | A table | `charts.table` |
+| Each store this year against last year | Paired thin bars, last year on top | `charts.year_pairs` |
+| The top three's share of a whole | 100 squares, with the ranked bars below | `charts.waffle` |
+| Bottle sizes in size order | Columns, smallest to largest, minis bracketed | `charts.size_columns` |
+| Dollars lost against dollars added | Two bars meeting at zero | `charts.balance` |
+| Dollars lost per store | A table with a red bar in the cell | `charts.loss_table` |
 
 Anything else (a distribution, two measures against each other): agree on
 the chart with the team before building it, and add a row here.
@@ -157,23 +198,45 @@ the chart with the team before building it, and add a row here.
   as `spec.md` defines them.
 - Labels in plain words, never column names: "Revenue", not
   `total_revenue`. Sentence case.
+- Store, vendor, and category names read like book titles (`charts.name_title`): "Hy-Vee Fast and
+  Fresh #5 (7584) / Urbandale". Small words stay lowercase and abbreviations
+  (BDI, USA, LLC) keep their capitals.
 
 ### Numbers
 
 - Money in whole dollars ($1,234), with cents under $10 ($5.65); counts
   with separators (1,234); percentages to one decimal (12.3%).
+- On charts and in headlines, dollars and counts are abbreviated to save space: $13.4M, 695k
+  (`charts.short`). Hovering shows the exact figure. Headline numbers,
+  tables, and the headline above Screen 4's table keep the full number.
+- A change under 0.1% reads "+<0.1%", in gray.
 - Tables of exact values keep cents ($1,028,350.02) and two-decimal
   percents (19.76%): people come to a table to look up the exact figure.
 - Bars start at zero.
 
 ### Color
 
-- One accent color for what the headline is about; neutral gray for
-  everything else; red only for a loss or a miss.
+- The colors come from the logo. One accent color, the bottle's navy, for
+  what the headline is about; neutral lavender-gray for everything else; red
+  only for a loss or a miss.
+- The page is a warm cream, like a bottle label, and shows behind every chart.
+  The sidebar is a soft lavender from the pour. The stakeholder brief and the
+  filter boxes are white.
+- The pour's plum marks links, controls, and the cover's call to action. It
+  stays off the charts, where it could be mistaken for the red of a loss.
+- Lighter steps of the navy mark a second and third item beside the accent.
+  Soft orange marks the minis (200 mL or less) on Screen 3, and nothing else.
 - A category keeps the same color on every chart.
 - Color never carries a meaning alone: the headline or a label says it too.
 - Nothing decorative: no 3-D, no background images, gridlines only where
   reading a value needs them.
+
+### Fonts
+
+- Playfair Display, the logo's lettering, for titles only: page titles,
+  headlines, and the cover's big line, with every digit the same height.
+- The plain sans serif for everything else: headline numbers, chart labels,
+  captions, filters, and tables.
 
 ### When there is nothing to show
 

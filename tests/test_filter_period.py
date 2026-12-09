@@ -80,7 +80,7 @@ SCREENS = {
 
 @pytest.fixture
 def app(engine):
-    """A fresh app on its first screen with every filter at its default."""
+    """A fresh app on its cover page, with every filter at its default."""
     started = AppTest.from_file(str(APP), default_timeout=120).run()
     assert not started.exception, f"The app raised an error on load: {started.exception}"
     return started
@@ -88,10 +88,8 @@ def app(engine):
 
 def _open(app, url_path):
     """Go to a screen by its web address (the menu's pages are functions, not files)."""
-    # The default page (Screen 1) is registered under an empty web address.
-    wanted = "" if url_path == "best-buyers" else url_path
     page = next(
-        (h for h, info in app._registered_pages.items() if info.get("url_pathname") == wanted),
+        (h for h, info in app._registered_pages.items() if info.get("url_pathname") == url_path),
         None,
     )
     assert page, f"The page menu has no page at /{url_path}"
@@ -151,7 +149,7 @@ def _rounded(values, places=2):
 def _screen_1_matches(engine, app, window):
     labels, values = _first_bars(app)  # the first chart is revenue (design.md, Screen 1)
     expected = read_sql(engine, TOP10_STORES, window)
-    assert labels == list(expected["store_name"])
+    assert [v.upper() for v in labels] == list(expected["store_name"])
     assert _rounded(values) == _rounded(expected["total"])
 
 
@@ -219,5 +217,5 @@ def test_ac12_back_to_latest_year_restores_the_figures(engine, app):
     _choose(app, ALL_DATA_CHOICE)
     _choose(app, LATEST_YEAR_CHOICE)
     labels, values = _first_bars(app)
-    assert labels[:3] == ["HY-VEE #3 / BDI / DES MOINES", "CENTRAL CITY 2", "ANOTHER ROUND / DEWITT"]
+    assert [v.upper() for v in labels[:3]] == ["HY-VEE #3 / BDI / DES MOINES", "CENTRAL CITY 2", "ANOTHER ROUND / DEWITT"]
     assert _rounded(values[:3]) == [13435462.77, 12993439.99, 6319475.04]
