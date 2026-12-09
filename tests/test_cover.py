@@ -39,3 +39,20 @@ def test_cover_numbers_reconcile(engine, cover):
     revenue = stores["revenue"].astype(float)
     assert f"Ten stores bring in {revenue.head(10).sum() / revenue.sum():.1%} of our revenue" in _text(cover)
     assert f"Out of {len(stores):,} Iowa stores" in _text(cover)
+
+
+def test_cover_call_to_action_reconciles(engine, cover):
+    # The ten best buyers this year, each against its own year before, straight from the sales table.
+    fell = read_sql(engine, """
+        WITH per_store AS (
+            SELECT store_no,
+                   SUM(sale_dollars) FILTER (WHERE ordered_on >= DATE '2025-10-01') AS now,
+                   SUM(sale_dollars) FILTER (WHERE ordered_on < DATE '2025-10-01') AS before
+            FROM sales WHERE ordered_on >= DATE '2024-10-01' AND ordered_on < DATE '2026-10-01'
+            GROUP BY store_no
+        ), top10 AS (SELECT * FROM per_store WHERE now IS NOT NULL ORDER BY now DESC LIMIT 10)
+        SELECT COUNT(*) AS stores, SUM(before - now) AS lost FROM top10 WHERE now < before
+    """).iloc[0]
+    assert int(fell["stores"]) == 6
+    assert "Six of our ten best buyers bought less this year." in _text(cover)
+    assert f"The six that bought less are down ${float(fell['lost']):,.0f} from the year before." in _text(cover)

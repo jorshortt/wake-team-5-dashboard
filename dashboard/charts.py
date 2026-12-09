@@ -184,6 +184,9 @@ def kpi_row(tiles: list[dict]) -> None:
             # The sign is written here, so a change is formatted as a plain percent.
             precision = "percent" if precision == "change" else precision
             delta = sign + _PY[precision].format(abs(float(tile["delta"])))
+            # A change too small for one decimal reads "+<0.1%", in gray, not a puzzling "+0.0%".
+            if precision == "percent" and tile["delta"] and delta[1:] == "0.0%":
+                delta, color = f"{sign}<0.1%", "off"
             if tile.get("versus"):
                 delta += f" {tile['versus']}"
             if tile.get("neutral"):

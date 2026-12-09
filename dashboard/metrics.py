@@ -123,6 +123,19 @@ def prior_store_revenue(engine: sqlalchemy.Engine, period: str, county: str | No
     return read_sql(engine, sql, {"start": prior[0], "end": prior[1], "county": county})
 
 
+def top10_declines(engine: sqlalchemy.Engine, period: str) -> pd.DataFrame:
+    """How many of the period's top 10 stores by revenue bought less than a year earlier, and by how much.
+
+    One row: stores, dollars_lost (added up over those stores only). A store with
+    no sales the year before has nothing to fall from, so it is not counted.
+    """
+    prior = prior_store_revenue(engine, period).set_index("store_no")["revenue"].astype(float)
+    top10 = store_revenue(engine, period).head(10)
+    lost = top10["store_no"].map(prior).astype(float) - top10["revenue"].astype(float)
+    lost = lost[lost > 0]
+    return pd.DataFrame([{"stores": len(lost), "dollars_lost": lost.sum()}])
+
+
 # One row per store for a date range; the top-10 pieces are added up from it.
 _TILE_SQL = """
     WITH per_store AS (

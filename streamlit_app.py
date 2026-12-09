@@ -58,6 +58,11 @@ def load_store_tiles(period, county):
 
 
 @st.cache_data(ttl=600)
+def load_top10_declines(period):
+    return metrics.top10_declines(db.get_engine(), period)
+
+
+@st.cache_data(ttl=600)
 def load_county_choices():
     return metrics.county_choices(db.get_engine())
 
@@ -203,12 +208,18 @@ def cover():
     with left:
         st.image(str(ASSETS / "logo.png"), width=360)
         st.markdown("Database: **prairie_spirits**")
-        charts.statement(
-            f"Ten stores bring in {charts.fmt(tiles['top10_share'], 'percent')} of our revenue.",
-            "Start there.",
-        )
+        declines = load_top10_declines(metrics.PERIODS[0]).iloc[0]
+        fewer = int(declines["stores"])
+        share = f"Ten stores bring in {charts.fmt(tiles['top10_share'], 'percent')} of our revenue."
+        if fewer:
+            charts.statement(f"{count_word(fewer)} of our ten best buyers bought less this year.",
+                             "Call them first." if fewer > 1 else "Call it first.")
+            who = f"The {count_word(fewer).lower()} that bought less are" if fewer > 1 else "The one that bought less is"
+            share += f" {who} down {charts.fmt(declines['dollars_lost'], 'money')} from the year before."
+        else:
+            charts.statement(share, "Start there.")
         start, end = metrics.period_bounds(metrics.PERIODS[0])
-        st.caption(f"Out of {charts.fmt(tiles['stores_in_selection'], 'count')} Iowa stores that bought from us, "
+        st.caption(f"{share if fewer else ''} Out of {charts.fmt(tiles['stores_in_selection'], 'count')} Iowa stores that bought from us, "
                    f"{start:%b %d, %Y} to {end:%b %d, %Y}. Revenue is net of returns.")
         st.page_link(BEST_BUYERS, label="**See the ten stores**", icon=":material/arrow_forward:")
     # Read from the file, so the cover always shows the brief exactly as it was written.
@@ -229,7 +240,7 @@ def year_over_year(top10: pd.DataFrame, county: str | None) -> None:
         best = pairs.loc[gain.idxmax()]
         focus = best["store_no"]
         title = (f"{best['store_name']} grew the most among our top {len(pairs)} "
-                 f"(+{charts.fmt(gain.max(), 'money')})")
+                 f"(+{charts.short(gain.max(), money=True)})")
     charts.headline(title, selection_note(
         "Revenue (net of returns), last year in gray above this year in blue", PERIOD, county))
     st.markdown("**Which 10 stores are our best buyers by total revenue?**")
@@ -246,7 +257,7 @@ def best_buyers():
 
     best = revenue.iloc[0]
     charts.headline(
-        f"{best['store_name']} is our best buyer at {charts.fmt(best['revenue'], 'money')}"
+        f"{best['store_name']} is our best buyer at {charts.short(best['revenue'], money=True)}"
     )
     tiles = load_store_tiles(PERIOD, county).iloc[0]
     # "All available data" has no prior year: the share tile then has no comparison.
@@ -272,7 +283,7 @@ def best_buyers():
 
     def revenue_bars():
         charts.headline(
-            f"Ten stores bought {charts.fmt(top10['revenue'].sum(), 'money')} of our revenue",
+            f"Ten stores bought {charts.short(top10['revenue'].sum(), money=True)} of our revenue",
             selection_note("Revenue (net of returns)", PERIOD, county),
         )
         st.markdown("**Which 10 stores are our best buyers by total revenue?**")
@@ -289,7 +300,7 @@ def best_buyers():
 
     units = load_store_units(PERIOD, county)
     charts.headline(
-        f"The top 10 stores bought {charts.fmt(units.head(10)['units'].sum(), 'count')} bottles",
+        f"The top 10 stores bought {charts.short(units.head(10)['units'].sum())} bottles",
         selection_note("Units (bottles, net of returns)", PERIOD, county),
     )
     st.markdown("**Which 10 stores are our best buyers by units?**")
@@ -347,7 +358,7 @@ def vendors():
     vendor = tiles["vendor_name"]
     charts.headline(
         f"In {county}, {top5.iloc[0]['vendor_name']} leads vendors with "
-        f"{charts.fmt(top5.iloc[0]['revenue'], 'money')}"
+        f"{charts.short(top5.iloc[0]['revenue'], money=True)}"
     )
     # "All available data" has no prior year: those tiles then have no comparison.
     prior_share = tiles["prior_top5_share"]
@@ -370,7 +381,7 @@ def vendors():
     ])
 
     charts.headline(
-        f"Five vendors earn {charts.fmt(top5['revenue'].sum(), 'money')} in {county}",
+        f"Five vendors earn {charts.short(top5['revenue'].sum(), money=True)} in {county}",
         selection_note("Revenue (net of returns)", PERIOD, county),
     )
     st.markdown("**Which 5 vendors have the highest revenue in each county?**")
@@ -479,10 +490,10 @@ def bottle_sizes():
 
     # "Twice any other size" is only true when the top size sells at least double the runner-up.
     if has_second and tiles["top_units"] >= 2 * tiles["second_units"]:
-        sells = f"{top} sells {tiles['top_units'] / 1e6:.1f}M bottles, twice any other size"
+        sells = f"{top} sells {charts.short(tiles['top_units'])} bottles, twice any other size"
     else:
-        lead = f", {charts.fmt(tiles['lead_units'], 'count')} more than {second}" if has_second else ""
-        sells = f"{top} sells {charts.fmt(tiles['top_units'], 'count')} bottles in {county}{lead}"
+        lead = f", {charts.short(tiles['lead_units'])} more than {second}" if has_second else ""
+        sells = f"{top} sells {charts.short(tiles['top_units'])} bottles in {county}{lead}"
     charts.headline(
         sells,
         selection_note("Units (bottles, net of returns)", PERIOD, county),
@@ -513,12 +524,11 @@ def growth_balance(change: dict, quarter: str, previous: str, where: str) -> Non
         return
     net = gained - lost
     if abs(net) < 0.02 * max(gained, lost):
-        title = (f"{quarter} was a wash: growers added {charts.fmt(gained, 'money')} "
-                 f"and shrinkers lost {charts.fmt(lost, 'money')}")
+        title = f"{quarter} was a wash: growers and shrinkers nearly cancel out"
     elif net > 0:
-        title = f"Growers outpaced shrinkers by {charts.fmt(net, 'money')} in {quarter}"
+        title = f"Growers outpaced shrinkers by {charts.short(net, money=True)} in {quarter}"
     else:
-        title = f"Shrinkers outweighed growers by {charts.fmt(-net, 'money')} in {quarter}"
+        title = f"Shrinkers outweighed growers by {charts.short(-net, money=True)} in {quarter}"
     charts.headline(title, (
         f"Revenue (net of returns) $ change, {quarter} vs {previous}, {where}; all "
         f"{charts.fmt(change['eligible_stores'], 'count')} ranked stores "
@@ -533,8 +543,8 @@ def steepest_drops(shrinkers: pd.DataFrame, quarter: str, previous: str, note: s
     """Screen 4: the listed shrinkers by dollars lost, and who to call about it."""
     drops = shrinkers.assign(lost=-shrinkers["dollar_change"]).sort_values("lost", ascending=False)
     first = drops.iloc[0]
-    title = f"{first['store_name']} lost {charts.fmt(first['lost'], 'money')}"
-    advice = f"Call {first['store_name']} first; it lost the most dollars of the stores on this list."
+    title = f"{first['store_name']} lost {charts.short(first['lost'], money=True)}"
+    advice = f"Add {first['store_name']} to the call list; it lost the most dollars of the stores on this list."
 
     chains = drops["store_name"].map(chain_name)
     chain, size = chains.value_counts().index[0], int(chains.value_counts().iloc[0])
@@ -544,7 +554,7 @@ def steepest_drops(shrinkers: pd.DataFrame, quarter: str, previous: str, note: s
         group = f"all {number} {chain} stores"
         times = first["lost"] / combined
         if chain_name(first["store_name"]) == chain or times <= 1:
-            title += f"; {group} here lost {charts.fmt(combined, 'money')} combined"
+            title += f"; {group} here lost {charts.short(combined, money=True)} combined"
         elif times >= 1.75:
             much = "twice" if round(times) == 2 else f"{times:.0f} times"
             title += f", about {much} what {group} here lost combined"
@@ -569,12 +579,9 @@ def growth():
         return
 
     previous = metrics.previous_quarter_label(quarter)
-    takeaway = []
-    if not growers.empty:
-        takeaway.append(f"{growers.iloc[0]['store_name']} grew most in {quarter}")
-    if not shrinkers.empty:
-        takeaway.append(f"{shrinkers.iloc[0]['store_name']} fell most")
-    charts.headline("; ".join(takeaway))
+    # Dollars first: the biggest percent changes are often small stores.
+    charts.headline(f"In {quarter}, shrinking stores lost {charts.short(change['eligible_lost'], money=True)} "
+                    f"and growing stores added {charts.short(change['eligible_gained'], money=True)}")
 
     def top_tile(stores, label):
         """The top store's % change, against its own change the quarter before."""

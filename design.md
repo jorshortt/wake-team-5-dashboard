@@ -30,16 +30,17 @@ dashboard is finished, the team makes the look its own in Make it yours
 +-- Sidebar ------+  [ Logo ]                          +-- Stakeholder brief ------------+
 | (bottle mark)   |  Database: prairie_spirits         | From: Diana Park                |
 | Cover           |                                    | The email, word for word,       |
-| 1. Best buyers  |  Ten stores bring in 14.6% of      | read from briefs/               |
-| 2. Vendors      |  our revenue. Start there.         |   stakeholder-email.md          |
-| 3. Bottle sizes |  Caption: out of 2,260 stores,     |                                 |
+| 1. Best buyers  |  Six of our ten best buyers        | read from briefs/               |
+| 2. Vendors      |  bought less. Call them first.     |   stakeholder-email.md          |
+| 3. Bottle sizes |  Caption: 14.6% of revenue, the    |                                 |
 | 4. Growth ...   |    the period, net of returns      |                                 |
 | (no filters)    |  -> See the ten stores (Screen 1)  |                                 |
 +-----------------+                                    +---------------------------------+
 ```
 
-The numbers are Screen 1's top-10 share and store count for the latest year
-and all counties. The logo is `assets/logo.png`; its bottle
+The big line counts the latest year's top 10 stores that bought less than the
+year before. The caption has their combined drop, Screen 1's top-10 share, and
+its store count, all counties. The logo is `assets/logo.png`; its bottle
 (`assets/logo-bottle.png`) sits at the top of the sidebar on every screen.
 
 ### Added in Make it yours
@@ -49,7 +50,7 @@ and all counties. The logo is `assets/logo.png`; its bottle
 | 1. Best buyers | Top 10 stores, this year vs last year | In place of the revenue bars, which move to an appendix at the bottom. "All available data" has no last year, so it shows the revenue bars and a line saying why |
 | 2. Vendors | 100 squares: the top three stores' share of the category | Above the store share bars |
 | 3. Bottle sizes | Columns in size order, minis added up | Below the ranked bars |
-| 4. Growth and shrinkage | Dollars lost vs dollars added, all ranked stores | Under the headline numbers |
+| 4. Growth and shrinkage | Dollars lost vs dollars added, all ranked stores | In the opening takeaway, and as a chart under the headline numbers |
 | 4. Growth and shrinkage | The listed shrinkers by dollars lost, and a "So what" line | After the shrinkers chart |
 
 The drawings below show each screen as first built.
@@ -200,9 +201,10 @@ the chart with the team before building it, and add a row here.
 
 - Money in whole dollars ($1,234), with cents under $10 ($5.65); counts
   with separators (1,234); percentages to one decimal (12.3%).
-- On charts, dollars and counts are abbreviated to save space: $13.4M, 695k
-  (`charts.short`). Hovering shows the exact figure. Headlines, headline
-  numbers, and tables keep the full number.
+- On charts and in headlines, dollars and counts are abbreviated to save space: $13.4M, 695k
+  (`charts.short`). Hovering shows the exact figure. Headline numbers,
+  tables, and the headline above Screen 4's table keep the full number.
+- A change under 0.1% reads "+<0.1%", in gray.
 - Tables of exact values keep cents ($1,028,350.02) and two-decimal
   percents (19.76%): people come to a table to look up the exact figure.
 - Bars start at zero.
