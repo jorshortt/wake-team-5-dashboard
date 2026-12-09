@@ -42,8 +42,9 @@
 |---|---|---|
 | Top-10 average revenue; top-10 average units | average of the 10 listed stores' revenue (or units) | 1 |
 | Top-10 share of revenue | revenue of the 10 highest stores / revenue of all stores in the selection; the prior-year value uses that year's own top 10 | 1 |
-| Stores in selection | count of stores with a sales line in the period and county, shown out of all stores | 1 |
-| All stores | count of stores in the store table in the selected county (all of Iowa when no county is picked), whatever the time period (added in Issue #40) | 1 |
+| Total revenue | SUM(sale_dollars) of all stores in the selected period and county; also for the prior year | 1 |
+| Stores in selection | count of stores with a sales line in the period and county (2,260 for Latest year, all counties) | Cover |
+| All stores | count of stores in the store table in the selected county (all of Iowa when no county is picked), whatever the time period (added in Issue #40; no longer shown once AC-21 is built) | none |
 | 5-vendor average revenue | average of the 5 listed vendors' revenue in the county | 2 |
 | Top-5 share of county revenue | revenue of the 5 highest vendors / revenue of all vendors in the county; prior-year value uses that year's own top 5 | 2 |
 | Vendor revenue in county | SUM(sale_dollars) for the selected vendor in the selected county; also for the prior year | 2 |
@@ -103,13 +104,14 @@ All values below are for "Latest year" (2025-10-01 to 2026-09-30), net of return
 - **AC-11** (question 4): Given Latest year, when the quarter picker opens, then it lists Q4 2025, Q1 2026, Q2 2026 and Q3 2026, and Q4 2025 is compared with Q3 2025.
 - **AC-13** (question 2): Given Latest year, Polk and the vendor DIAGEO AMERICAS, when Screen 2 loads, then its top category is CANADIAN WHISKIES at $5,203,003.44, and the stores' shares of it are HY-VEE #3 / BDI / DES MOINES 19.76% ($1,028,350.02), CENTRAL CITY 2 13.23% ($688,611.74), and HY-VEE FOOD STORE / URBANDALE 5.36% ($278,926.68).
 - **AC-12** (all questions): Given Latest year, when any screen loads, then no sales dated after 2026-09-30 are counted; given All available data, then sales from 2023-01-02 onward are included and October 2026 is still excluded.
-- **AC-14** (question 1, tiles): Given Latest year and all counties, when Screen 1 loads, then the top 10 stores by revenue average $6,084,139.96 (top store $13,435,462.77 vs that average); the top 10 hold 14.6% of total revenue ($60,841,399.59 of $417,853,316.54) vs 14.5% in the prior year ($62,889,493.05 of $432,419,289.55, that year's own top 10); 2,260 stores have sales in the selection, shown as "of 2,613 stores in Iowa" (when one county is picked, the count is out of that county's stores, such as "of N stores in Polk County"); and the top 10 stores by units average 329,877 bottles (top store 695,287).
+- **AC-14** (question 1, tiles): Given Latest year and all counties, when Screen 1 loads, then the top 10 stores by revenue average $6,084,139.96 (top store $13,435,462.77 vs that average); the top 10 hold 14.6% of total revenue ($60,841,399.59 of $417,853,316.54) vs 14.5% in the prior year ($62,889,493.05 of $432,419,289.55, that year's own top 10); and the top 10 stores by units average 329,877 bottles (top store 695,287).
 - **AC-15** (question 2, tiles): Given Latest year and Polk, when Screen 2 loads, then the 5 vendors average $11,221,809.94 (top vendor $19,789,950.42); the top 5 hold 57.3% of Polk revenue ($56,109,049.68 of $97,921,341.59) vs 54.4% in the prior year; and DIAGEO AMERICAS earned $19,789,950.42 in Polk vs $20,248,687.54 in the prior year (-2.3%).
 - **AC-16** (question 2, category tile): Given Latest year, Polk and DIAGEO AMERICAS, then its top category CANADIAN WHISKIES is 26.3% of its Polk revenue ($5,203,003.44 of $19,789,950.42) vs an average category share of 3.3% (100% / 30 categories).
 - **AC-17** (question 2, dropdown): Given Latest year, Polk and DIAGEO AMERICAS, when Screen 2 loads, then the category dropdown defaults to CANADIAN WHISKIES.
 - **AC-18** (question 3, tiles): Given Latest year and Polk, when Screen 3 loads, then 750 mL leads 1000 mL by 1,104,075 units (2,153,874 vs 1,049,799) and holds 31.7% of Polk's 6,787,564 units, vs 31.5% in the prior year (2,174,023 of 6,896,813).
 - **AC-19** (question 4, tiles): Given Q3 2026 and all counties, when Screen 4 loads, then HY-VEE FAST AND FRESH #5 (7584) / URBANDALE shows +13.7% for Q2 2026 ($18,061.67 to $20,536.10) beside its -99.4%; NEWTON QUICKSTOP / NEWTON shows n/a (no Q1 2026 revenue); and the 20 listed stores net -$2,680.81 (growers +$434,336.78, shrinkers -$437,017.59), shown as "-0.4%; all Iowa stores +0.7% vs Q2 2026" (the 20 stores had $702,043.14 in Q2 2026; all stores went from $104,062,066.70 to $104,777,964.15).
 - **AC-20** (all questions): Given All available data, when any "vs prior year" tile loads, then it shows "n/a".
+- **AC-21** (question 1): Given Latest year and all counties, when Screen 1 loads, then a "Total revenue" tile shows $417,853,317, down $14,565,973 (-3.4%) from the prior year's $432,419,290, in place of the "Stores in selection" tile; with one county picked, it shows that county's totals.
 
 ## Out of scope
 
