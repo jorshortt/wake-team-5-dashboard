@@ -4,9 +4,15 @@
 [theme]
 base = "light"
 primaryColor = "#7B2D8B"
-backgroundColor = "#FFFFFF"
-secondaryBackgroundColor = "#F6F4F8"
+# A warm cream page, like the paper of a bottle label.
+backgroundColor = "#FBF7EF"
+secondaryBackgroundColor = "#F3ECDF"
 textColor = "#1E2A38"
 font = "sans serif"
 # The logo's lettering, from Google Fonts; matches FONT in dashboard/charts.py.
 headingFont = "'Playfair Display':https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400..900&display=swap, Georgia, serif"
+
+# A soft lavender sidebar, from the logo's pour, with white filter boxes.
+[theme.sidebar]
+backgroundColor = "#EFE8F4"
+secondaryBackgroundColor = "#FFFFFF"

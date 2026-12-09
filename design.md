@@ -200,6 +200,9 @@ the chart with the team before building it, and add a row here.
 
 - Money in whole dollars ($1,234), with cents under $10 ($5.65); counts
   with separators (1,234); percentages to one decimal (12.3%).
+- On charts, dollars and counts are abbreviated to save space: $13.4M, 695k
+  (`charts.short`). Hovering shows the exact figure. Headlines, headline
+  numbers, and tables keep the full number.
 - Tables of exact values keep cents ($1,028,350.02) and two-decimal
   percents (19.76%): people come to a table to look up the exact figure.
 - Bars start at zero.
@@ -209,6 +212,9 @@ the chart with the team before building it, and add a row here.
 - The colors come from the logo. One accent color, the bottle's navy, for
   what the headline is about; neutral lavender-gray for everything else; red
   only for a loss or a miss.
+- The page is a warm cream, like a bottle label, and shows behind every chart.
+  The sidebar is a soft lavender from the pour. The stakeholder brief and the
+  filter boxes are white.
 - The pour's plum marks links, controls, and the cover's call to action. It
   stays off the charts, where it could be mistaken for the red of a loss.
 - Lighter steps of the navy mark a second and third item beside the accent.

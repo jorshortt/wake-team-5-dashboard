@@ -66,7 +66,7 @@ def fmt(value, kind: str) -> str:
 
 
 def brand() -> None:
-    """The logo's font on the cover's big line, and even digits in every title.
+    """The logo's font on the cover's big line, even digits in every title, and a white card for the brief.
 
     Playfair's own digits rise and dip like lowercase letters; lining-nums
     keeps every digit the same height, so numbers stay easy to compare.
@@ -78,18 +78,19 @@ def brand() -> None:
     .brand-statement {{
         font-family: {TITLE_FONT} !important;
     }}
+    .st-key-brief {{
+        background: white;
+    }}
     </style>""")
 
 
 def short(value, money: bool = False) -> str:
-    """A rounded number for a chart label: 2.2M, 0.99M, 45K, 806; -$437K with money."""
+    """A rounded number for a chart label: 2.2M, 985k, 4.5k, 806; -$437k with money."""
     size = abs(float(value))
     if size >= 999_500:
         text = f"{size / 1e6:.1f}M"
-    elif size >= 100_000 and not money:
-        text = f"{size / 1e6:.2f}M"
     elif size >= 1000:
-        text = f"{size / 1e3:.0f}K" if size >= 9_950 else f"{size / 1e3:.1f}K"
+        text = f"{size / 1e3:.0f}k" if size >= 9_950 else f"{size / 1e3:.1f}k"
     else:
         text = f"{size:,.0f}"
     return ("-" if value < 0 else "") + ("$" if money else "") + text
@@ -227,11 +228,16 @@ def ranked_bar(
         data = _tell_apart(data, label, key, key_word)
     focus = highlight if highlight is not None else data.iloc[0][label]
     colors = [color or (ACCENT if item == focus else NEUTRAL) for item in data[label]]
-    d3 = _D3[_kind(kind, data[value].abs().max())]
+    precision = _kind(kind, data[value].abs().max())
+    d3 = _D3[precision]
+    # Dollars and counts are abbreviated on the bars; hovering shows the exact figure.
+    labels = ([short(v, money=precision == "money") for v in data[value]]
+              if precision in ("money", "count") else None)
     fig = px.bar(data, x=value, y=label, orientation="h")
     fig.update_traces(
         marker_color=colors,
-        texttemplate=f"%{{x:{d3}}}",
+        text=labels,
+        texttemplate=None if labels else f"%{{x:{d3}}}",
         # Negative bars grow toward the store names, so their labels go inside.
         textposition="auto" if smallest else "outside",
         cliponaxis=False,
@@ -255,13 +261,13 @@ def year_pairs(df: pd.DataFrame, focus=None) -> go.Figure:
     data = _tell_apart(df, "store_name", "store_no", "store")
 
     def label(row):
-        now = fmt(row.revenue, "money")
+        now = short(row.revenue, money=True)
         if pd.isna(row.prior):
             return f"{now} (new)"
         change = row.revenue - row.prior
         if change < 0:
-            return f'{now} <span style="color:{NEGATIVE}">({fmt(change, "money")})</span>'
-        return f"{now} (+{fmt(change, 'money')})"
+            return f'{now} <span style="color:{NEGATIVE}">({short(change, money=True)})</span>'
+        return f"{now} (+{short(change, money=True)})"
 
     # This year is the chart's main series, so it comes first; the offsets place last year above it.
     fig = go.Figure([
@@ -269,7 +275,7 @@ def year_pairs(df: pd.DataFrame, focus=None) -> go.Figure:
                marker_color=[ACCENT if n == focus else ACCENT_MID for n in data["store_no"]],
                text=[label(row) for row in data.itertuples()]),
         go.Bar(name="Last year", x=data["prior"], y=data["store_name"], orientation="h", offset=-0.34, width=0.33,
-               marker_color=NEUTRAL, text=["" if pd.isna(v) else fmt(v, "money") for v in data["prior"]]),
+               marker_color=NEUTRAL, text=["" if pd.isna(v) else short(v, money=True) for v in data["prior"]]),
     ])
     fig.update_traces(textposition="outside", cliponaxis=False, textfont_size=13,
                       hovertemplate="%{y}, %{fullData.name}: %{x:$,.0f}<extra></extra>")
@@ -447,8 +453,9 @@ def _house(fig: go.Figure, height: int) -> go.Figure:
     fig.update_layout(
         height=height,
         margin={"l": 0, "r": 60, "t": 10, "b": 0},
-        plot_bgcolor="white",
-        paper_bgcolor="white",
+        # See-through, so the page's cream shows behind every chart.
+        plot_bgcolor="rgba(0,0,0,0)",
+        paper_bgcolor="rgba(0,0,0,0)",
         font={"color": TEXT, "size": 15, "family": FONT},
         showlegend=False,
     )

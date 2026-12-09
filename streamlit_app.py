@@ -212,7 +212,7 @@ def cover():
         st.page_link(BEST_BUYERS, label="**See the ten stores**", icon=":material/arrow_forward:")
     # Read from the file, so the cover always shows the brief exactly as it was written.
     heading, letter = BRIEF.read_text(encoding="utf-8").split(chr(10), 1)
-    with right.container(border=True):
+    with right.container(border=True, key="brief"):
         st.caption(heading.lstrip("# "))
         st.markdown(letter.strip())
 
@@ -525,7 +525,7 @@ def growth_balance(change: dict, quarter: str, previous: str, where: str) -> Non
         f"({charts.fmt(metrics.MIN_PREVIOUS_QUARTER_REVENUE, 'money')}+ in {previous} and still buying in {quarter})"))
     sign = "+" if net > 0 else ""
     charts.show(charts.balance(lost, gained, (
-        f"Net change: <b>{sign}{charts.fmt(net, 'money')} "
+        f"Net change: <b>{sign}{charts.short(net, money=True)} "
         f"({charts.fmt(net / change['eligible_previous'], 'change')})</b>")))
 
 

@@ -55,8 +55,8 @@ def test_waffle_is_always_100_squares(shares):
 
 
 def test_short_numbers():
-    assert [charts.short(v) for v in (2153874, 985258, 45200, 806)] == ["2.2M", "0.99M", "45K", "806"]
-    assert charts.short(-437018, money=True) == "-$437K"
+    assert [charts.short(v) for v in (2153874, 985258, 45200, 806)] == ["2.2M", "985k", "45k", "806"]
+    assert charts.short(-437018, money=True) == "-$437k"
 
 
 def test_minis_total_in_polk(engine):
