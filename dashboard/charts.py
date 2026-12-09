@@ -126,8 +126,6 @@ def name_title(name: str) -> str:
             base, tail = (word[:-2], "'s") if word.endswith("'S") else (word, "")
             if base in _ABBREVIATIONS or re.fullmatch(r"\d+[A-Z]|[A-Z]\d+|\d+BP", base):
                 return base + tail
-            if base == "DEWITT":
-                return "DeWitt" + tail
             if base == "ET" and text[match.end():].startswith(")"):  # the "(ET)" after a distillery's name
                 return base
             inside = words[0].start() < match.start() < words[-1].start()
@@ -141,11 +139,6 @@ def name_title(name: str) -> str:
 
     # The store and its town are separate titles, split by a slash.
     return "/".join(part(text) for text in str(name).upper().split("/"))
-
-
-def display_name(name: str) -> str:
-    """A name as shown on screen: written like a title, with its spacing tidied ("INC" after one space)."""
-    return " ".join(name_title(name).split())
 
 
 def headline(takeaway: str, note: str = "") -> None:
@@ -200,7 +193,7 @@ def kpi_row(tiles: list[dict]) -> None:
                 color = "off"
         elif tile.get("versus"):
             delta, color = f"n/a {tile['versus']}", "off"
-        arrow = "off" if delta and delta.startswith("n/a") else "auto"
+        arrow = "auto"
         if tile.get("note"):
             delta, color, arrow = tile["note"], "off", "off"
         column.metric(tile["label"], fmt(tile["value"], tile["kind"]), delta,
@@ -227,7 +220,6 @@ def ranked_bar(
     key_word: str = "",
     smallest: bool = False,
     color: str | None = None,
-    lead_colors: list[str] | None = None,
 ) -> go.Figure:
     """Items ranked by size: horizontal bars, largest at the top.
 
@@ -243,16 +235,12 @@ def ranked_bar(
     shrank most), the most negative at the top.
     color: one color for every bar (such as NEGATIVE for losses) in place of
     the single highlighted bar.
-    lead_colors: colors for the first bars, in order, so a chart can repeat the
-    colors another chart gives the same items (the rest stay neutral).
     """
     data = df.nsmallest(top, value) if smallest else df.nlargest(top, value)
     if key is not None:
         data = _tell_apart(data, label, key, key_word)
     focus = highlight if highlight is not None else data.iloc[0][label]
     colors = [color or (ACCENT if item == focus else NEUTRAL) for item in data[label]]
-    if lead_colors:
-        colors = [*lead_colors, *[NEUTRAL] * len(data)][:len(data)]
     precision = _kind(kind, data[value].abs().max())
     d3 = _D3[precision]
     # Dollars and counts are abbreviated on the bars; hovering shows the exact figure.
@@ -414,10 +402,10 @@ def loss_table(df: pd.DataFrame, before: str, after: str) -> None:
         bold = "font-weight:700;" if i == 0 else ""
         bar = (f'<div style="display:flex;align-items:center;gap:0.5rem">'
                f'<div style="width:{150 * row.lost / largest:.0f}px;height:0.9rem;background:{NEGATIVE}"></div>'
-               f'<span style="{bold}">{fmt(row.lost, "cents")}</span></div>')
+               f'<span style="{bold}">{fmt(row.lost, "money")}</span></div>')
         rows.append(f'<tr><td style="{cell}{bold}">{escape(row.store_name)}</td>'
-                    f'<td style="{number}">{fmt(row.previous_revenue, "cents")}</td>'
-                    f'<td style="{number}">{fmt(row.revenue, "cents")}</td>'
+                    f'<td style="{number}">{fmt(row.previous_revenue, "money")}</td>'
+                    f'<td style="{number}">{fmt(row.revenue, "money")}</td>'
                     f'<td style="{cell}">{bar}</td>'
                     f'<td style="{number}">{fmt(row.pct_change, "change")}</td></tr>')
     st.html('<table style="width:100%;border-collapse:collapse;font-size:0.9rem;'

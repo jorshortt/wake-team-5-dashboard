@@ -32,7 +32,7 @@ DEFAULT_COUNTY = "POLK"  # Screens 2 and 3 open on Polk
 
 def titled(rows: pd.DataFrame, *columns: str) -> pd.DataFrame:
     """The same rows, with names (the store's, unless told) written like book titles, not in capitals."""
-    return rows.assign(**{c: rows[c].map(charts.display_name) for c in columns or ("store_name",)})
+    return rows.assign(**{c: rows[c].map(charts.name_title) for c in columns or ("store_name",)})
 
 
 # Cached for ten minutes: every viewer shares one answer instead of each
@@ -266,7 +266,7 @@ def best_buyers():
     charts.kpi_row([
         {"label": "Top store revenue", "value": tiles["top_store_revenue"], "kind": "money",
          "delta": tiles["top_store_revenue"] - tiles["top10_avg_revenue"],
-         "versus": "vs top-10 average", "neutral": True},
+         "versus": "vs top-10 average"},
         {"label": "Top 10 share of revenue", "value": tiles["top10_share"], "kind": "percent",
          "delta": tiles["top10_share"] - prior_share if has_prior else None,
          # The change is often under 0.1 points, so name last year's share too.
@@ -276,7 +276,7 @@ def best_buyers():
                  f"{f'{county.title()} County' if county else 'Iowa'}"},
         {"label": "Top store units", "value": tiles["top_store_units"], "kind": "count",
          "delta": tiles["top_store_units"] - tiles["top10_avg_units"],
-         "versus": "vs top-10 average", "neutral": True},
+         "versus": "vs top-10 average"},
     ])
 
     top10 = revenue.head(10)
@@ -366,7 +366,7 @@ def vendors():
     charts.kpi_row([
         {"label": "Top vendor revenue", "value": tiles["top_vendor_revenue"], "kind": "money",
          "delta": tiles["top_vendor_revenue"] - tiles["top5_avg_revenue"],
-         "versus": "vs 5-vendor average", "neutral": True},
+         "versus": "vs 5-vendor average"},
         {"label": "Top 5 share of county revenue", "value": tiles["top5_share"], "kind": "percent",
          "delta": tiles["top5_share"] - prior_share if prior_share is not None else None,
          "versus": f"vs {charts.fmt(prior_share, 'percent')} prior year" if prior_share is not None else None},
@@ -377,8 +377,7 @@ def vendors():
         {"label": f"Top category: {cat['top_category_name']}",
          "value": cat["top_category_share"], "kind": "percent",
          "delta": cat["top_category_share"] - cat["average_category_share"],
-         "versus": f"vs {charts.fmt(cat['average_category_share'], 'percent')} average category",
-         "neutral": True},
+         "versus": f"vs {charts.fmt(cat['average_category_share'], 'percent')} average category"},
     ])
 
     charts.headline(
@@ -410,8 +409,7 @@ def vendors():
                 width="content")
     st.caption("Each square = 1% of revenue")
     charts.show(charts.ranked_bar(stores, "store_name", "share", kind="percent",
-                                    key="store_no", key_word="store",
-                                    lead_colors=[charts.ACCENT, charts.ACCENT_MID, charts.ACCENT_LIGHT][:len(lead)]))
+                                    key="store_no", key_word="store"))
     charts.table(
         stores[["store_name", "share", "store_revenue"]].rename(columns={
             "store_name": "Store", "share": "Share", "store_revenue": "Revenue ($)",
@@ -481,8 +479,7 @@ def bottle_sizes():
         second = size_label(tiles["second_size_ml"])
     charts.kpi_row([
         {"label": f"Top size units ({top})", "value": tiles["top_units"], "kind": "count",
-         "delta": tiles["lead_units"] if has_second else None, "versus": "vs 2nd place",
-         "neutral": True},
+         "delta": tiles["lead_units"] if has_second else None, "versus": "vs 2nd place"},
         {"label": "Top size share of units", "value": tiles["top_share"], "kind": "percent",
          "delta": tiles["top_share"] - prior_share if has_prior else None,
          # The change is often a fraction of a point, so name last year's share too.
@@ -517,7 +514,7 @@ def count_word(n: int) -> str:
 def chain_name(store_name: str) -> str:
     """The chain part of a store's name: "HY-VEE FAST AND FRESH/ALTOONA" gives "Hy-Vee Fast & Fresh"."""
     chain = re.split(r"/|#|\(|\s-\s|\d", store_name.upper())[0]
-    return charts.display_name(re.sub(r"\s+AND\s+", " & ", chain).strip())
+    return charts.name_title(re.sub(r"\s+AND\s+", " & ", chain).strip())
 
 
 def growth_balance(change: dict, quarter: str, previous: str, where: str) -> None:
@@ -619,15 +616,8 @@ def growth():
         if stores.empty:
             charts.nothing_to_show(f"stores that {verb} in {quarter}, {where}")
             continue
-        top = charts.fmt(abs(stores.iloc[0]["pct_change"]), "percent")
-        section_note = note
-        if verb == "shrank":
-            section_note += (
-                ". Some of these stores reopened under a new store number (for example Hy-Vee "
-                "Fast and Fresh stores now trading as Pump & Pantry), so part of the drop is a "
-                "change of name, not lost sales")
-        charts.headline(f"{count_word(len(stores))} stores {verb} by up to {top} in {quarter}",
-                        section_note)
+        top = charts.fmt(stores.iloc[0]["pct_change"], "change")
+        charts.headline(f"{count_word(len(stores))} stores {verb} by up to {top} in {quarter}", note)
         st.markdown(f"**{question}**")
         charts.show(charts.ranked_bar(stores, "store_name", "pct_change", kind="change",
                                         key="store_no", key_word="store", **style))
