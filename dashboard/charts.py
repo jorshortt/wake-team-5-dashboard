@@ -34,7 +34,7 @@ TEXT = "#1E2A38"
 # Lighter steps of the navy, for a second and third item beside the accent.
 ACCENT_MID = "#73839A"
 ACCENT_LIGHT = "#A9B6C8"
-FAINT = "#E6E3EA"
+FAINT = "#D8D2DF"
 MINI = "#E8A465"  # small bottles on Screen 3: a soft orange, well away from the loss red
 
 # Titles use the logo's lettering, which .streamlit/config.toml loads; everything
@@ -68,6 +68,8 @@ def fmt(value, kind: str) -> str:
 def brand() -> None:
     """The logo's font on the cover's big line, even digits in every title, and a white card for the brief.
 
+    Long text around a headline number wraps to a second line instead of being cut off.
+
     Playfair's own digits rise and dip like lowercase letters; lining-nums
     keeps every digit the same height, so numbers stay easy to compare.
     """
@@ -80,6 +82,10 @@ def brand() -> None:
     }}
     .st-key-brief {{
         background: white;
+    }}
+    [data-testid="stMetricLabel"] *, [data-testid="stMetricDelta"], [data-testid="stMetricDelta"] * {{
+        white-space: normal !important;
+        overflow: visible !important;
     }}
     </style>""")
 
@@ -96,17 +102,19 @@ def short(value, money: bool = False) -> str:
     return ("-" if value < 0 else "") + ("$" if money else "") + text
 
 
-# Store names arrive in capitals. These abbreviations keep theirs; the small
+# Store, vendor, and category names arrive in capitals. These abbreviations keep theirs; the small
 # words go lowercase inside a name, as in a book title.
 _ABBREVIATIONS = set("""
-    ABC AJ BDI BP BWS CB CVS DK DM DSM DT EP ET EZ GB GD GK GM GP IA IB IGA II III IV JFK JJ JK JMC
+    ABC AJ BDI BP BWS CB CVS DK DM DSM DT EP EZ GB GD GK GM GP IA IB IGA II III IV JFK JJ JK JMC
     KC KJ LLC MK MLK MMDG NE NW PG PNP SA SE SK SNS SS SW TJ UNI US WDM XO
+    ASW BGPL CEO CH CNI CNS CVI DBA DC DV EOD GPS JDSO LBD LL MHW MPL MS NV PBD PKGD RS RTD TCWC USA
+    USDP WMC WRS XXX ZJ
 """.split())
 _SMALL_WORDS = {"AND", "BY", "IN", "OF", "ON", "THE", "TO"}
 
 
-def store_title(name: str) -> str:
-    """A store name written like a book title: "Hy-Vee Fast and Fresh #5 (7584) / Urbandale".
+def name_title(name: str) -> str:
+    """A store, vendor, or category name written like a book title: "Hy-Vee Fast and Fresh #5 (7584) / Urbandale".
 
     Only capitals change, so every name still matches its database spelling.
     """
@@ -118,6 +126,8 @@ def store_title(name: str) -> str:
             base, tail = (word[:-2], "'s") if word.endswith("'S") else (word, "")
             if base in _ABBREVIATIONS or re.fullmatch(r"\d+[A-Z]|[A-Z]\d+|\d+BP", base):
                 return base + tail
+            if base == "ET" and text[match.end():].startswith(")"):  # the "(ET)" after a distillery's name
+                return base
             inside = words[0].start() < match.start() < words[-1].start()
             if base in _SMALL_WORDS and inside:
                 return base.lower() + tail

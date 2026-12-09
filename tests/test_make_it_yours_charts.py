@@ -76,12 +76,15 @@ def test_minis_total_in_polk(engine):
     ("HY-VEE #3 / BDI / DES MOINES", "Hy-Vee #3 / BDI / Des Moines"),
     ("HY-VEE FAST AND FRESH #5 (7584) / URBANDALE", "Hy-Vee Fast and Fresh #5 (7584) / Urbandale"),
     ("CASEY'S  #4553 / CEDAR FALLS", "Casey's  #4553 / Cedar Falls"),
+    ("PERNOD RICARD USA", "Pernod Ricard USA"),
+    ("COCKTAILS/RTD", "Cocktails/RTD"),
     ("THE GAS SPOT  #5515 / HIAWATHA", "The Gas Spot  #5515 / Hiawatha"),
 ])
-def test_store_names_read_like_titles(name, shown):
-    assert charts.store_title(name) == shown
+def test_names_read_like_titles(name, shown):
+    assert charts.name_title(name) == shown
 
 
-def test_store_titles_change_only_capitals(engine):
-    names = metrics.read_sql(engine, "SELECT store_name FROM store")["store_name"]
-    assert [charts.store_title(n).upper() for n in names] == names.tolist()
+@pytest.mark.parametrize("table", ["store", "vendor", "category"])
+def test_titles_change_only_capitals(engine, table):
+    names = read_sql(engine, f"SELECT {table}_name AS name FROM {table}")["name"]
+    assert [charts.name_title(n).upper() for n in names] == names.tolist()

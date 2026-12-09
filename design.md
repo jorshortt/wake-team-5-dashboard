@@ -192,9 +192,9 @@ the chart with the team before building it, and add a row here.
   as `spec.md` defines them.
 - Labels in plain words, never column names: "Revenue", not
   `total_revenue`. Sentence case.
-- Store names read like book titles (`charts.store_title`): "Hy-Vee Fast and
+- Store, vendor, and category names read like book titles (`charts.name_title`): "Hy-Vee Fast and
   Fresh #5 (7584) / Urbandale". Small words stay lowercase and abbreviations
-  (BDI, CVS, LLC) keep their capitals.
+  (BDI, USA, LLC) keep their capitals.
 
 ### Numbers
 

@@ -129,7 +129,7 @@ def test_ac5_screen(engine, screen2):
     labels, values = charts[0]  # the first chart is the top 5 vendors (design.md, Screen 2)
 
     # AC-5: the top 5 vendors by revenue, in order, at the spec's values.
-    assert [_words(v) for v in labels] == [
+    assert [_words(v).upper() for v in labels] == [
         "DIAGEO AMERICAS",
         "SAZERAC COMPANY INC",
         "FIFTH GENERATION DISTILLED SPIRITS, INC.",
@@ -146,7 +146,7 @@ def test_ac5_screen(engine, screen2):
         FROM ({VENDORS.format(year=LATEST)} ORDER BY rev DESC LIMIT 5) t
         ORDER BY rev DESC
     """)
-    assert [_words(v) for v in labels] == [_words(v) for v in independent["vendor_name"]]
+    assert [_words(v).upper() for v in labels] == [_words(v) for v in independent["vendor_name"]]
     assert [round(float(v), 2) for v in values] == [round(float(v), 2) for v in independent["rev"]]
 
 

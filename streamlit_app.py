@@ -30,9 +30,9 @@ ALL_COUNTIES = "All counties"
 DEFAULT_COUNTY = "POLK"  # Screens 2 and 3 open on Polk
 
 
-def titled(stores: pd.DataFrame) -> pd.DataFrame:
-    """The same rows, with store names written like book titles instead of in capitals."""
-    return stores.assign(store_name=stores["store_name"].map(charts.store_title))
+def titled(rows: pd.DataFrame, *columns: str) -> pd.DataFrame:
+    """The same rows, with names (the store's, unless told) written like book titles, not in capitals."""
+    return rows.assign(**{c: rows[c].map(charts.name_title) for c in columns or ("store_name",)})
 
 
 # Cached for ten minutes: every viewer shares one answer instead of each
@@ -64,32 +64,33 @@ def load_county_choices():
 
 @st.cache_data(ttl=600)
 def load_vendor_choices(period, county):
-    return metrics.vendor_choices(db.get_engine(), period, county)
+    return titled(metrics.vendor_choices(db.get_engine(), period, county), "vendor_name")
 
 
 @st.cache_data(ttl=600)
 def load_category_choices(period, county, vendor):
-    return metrics.category_choices(db.get_engine(), period, county, vendor)
+    return titled(metrics.category_choices(db.get_engine(), period, county, vendor), "category_name")
 
 
 @st.cache_data(ttl=600)
 def load_top_vendors(period, county):
-    return metrics.top_vendors(db.get_engine(), period, county)
+    return titled(metrics.top_vendors(db.get_engine(), period, county), "vendor_name")
 
 
 @st.cache_data(ttl=600)
 def load_vendor_tiles(period, county, vendor):
-    return metrics.vendor_tiles(db.get_engine(), period, county, vendor)
+    return titled(metrics.vendor_tiles(db.get_engine(), period, county, vendor), "vendor_name")
 
 
 @st.cache_data(ttl=600)
 def load_category_store_shares(period, county, vendor):
-    return titled(metrics.category_store_shares(db.get_engine(), period, county, vendor))
+    return titled(metrics.category_store_shares(db.get_engine(), period, county, vendor),
+                  "store_name", "category_name")
 
 
 @st.cache_data(ttl=600)
 def load_category_tiles(period, county, vendor):
-    return metrics.category_tiles(db.get_engine(), period, county, vendor)
+    return titled(metrics.category_tiles(db.get_engine(), period, county, vendor), "top_category_name")
 
 
 @st.cache_data(ttl=600)
@@ -201,7 +202,7 @@ def cover():
     left, right = st.columns([5, 6], gap="large")
     with left:
         st.image(str(ASSETS / "logo.png"), width=360)
-        st.caption("Database: `prairie_spirits`")
+        st.markdown("Database: **prairie_spirits**")
         charts.statement(
             f"Ten stores bring in {charts.fmt(tiles['top10_share'], 'percent')} of our revenue.",
             "Start there.",
@@ -362,7 +363,7 @@ def vendors():
          "delta": tiles["vendor_revenue"] - tiles["prior_vendor_revenue"] if change is not None else None,
          # The dollar change alone hides how big it is; give the percent too.
          "versus": f"({change:+.1%}) vs prior year" if change is not None else None},
-        {"label": f"Top category share ({cat['top_category_name']})",
+        {"label": f"Top category: {cat['top_category_name']}",
          "value": cat["top_category_share"], "kind": "percent",
          "delta": cat["top_category_share"] - cat["average_category_share"],
          "versus": f"vs {charts.fmt(cat['average_category_share'], 'percent')} average category"},
@@ -380,9 +381,8 @@ def vendors():
         charts.nothing_to_show()
         return
     stores = category_stores(shares, category_code)
-    # Sentence case for the category; vendor names stay as they read on the bars.
-    category = str(stores.iloc[0]["category_name"]).capitalize()
-    owner = f"{vendor}'" if vendor.endswith("S") else f"{vendor}'s"
+    category = stores.iloc[0]["category_name"]
+    owner = f"{vendor}'" if vendor.upper().endswith("S") else f"{vendor}'s"
     lead = stores.head(3)
     count = {1: "One store takes", 2: "Two stores take", 3: "Three stores take"}[len(lead)]
     charts.headline(
@@ -503,7 +503,7 @@ def count_word(n: int) -> str:
 def chain_name(store_name: str) -> str:
     """The chain part of a store's name: "HY-VEE FAST AND FRESH/ALTOONA" gives "Hy-Vee Fast & Fresh"."""
     chain = re.split(r"/|#|\(|\s-\s|\d", store_name.upper())[0]
-    return charts.store_title(re.sub(r"\s+AND\s+", " & ", chain).strip())
+    return charts.name_title(re.sub(r"\s+AND\s+", " & ", chain).strip())
 
 
 def growth_balance(change: dict, quarter: str, previous: str, where: str) -> None:
