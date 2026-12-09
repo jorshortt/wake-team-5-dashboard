@@ -617,14 +617,7 @@ def growth():
             charts.nothing_to_show(f"stores that {verb} in {quarter}, {where}")
             continue
         top = charts.fmt(stores.iloc[0]["pct_change"], "change")
-        section_note = note
-        if verb == "shrank":
-            section_note += (
-                ". Some of these stores reopened under a new store number (for example Hy-Vee "
-                "Fast and Fresh stores now trading as Pump & Pantry), so part of the drop is a "
-                "change of name, not lost sales")
-        charts.headline(f"{count_word(len(stores))} stores {verb} by up to {top} in {quarter}",
-                        section_note)
+        charts.headline(f"{count_word(len(stores))} stores {verb} by up to {top} in {quarter}", note)
         st.markdown(f"**{question}**")
         charts.show(charts.ranked_bar(stores, "store_name", "pct_change", kind="change",
                                         key="store_no", key_word="store", **style))
