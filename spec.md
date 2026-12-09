@@ -112,6 +112,7 @@ All values below are for "Latest year" (2025-10-01 to 2026-09-30), net of return
 - **AC-19** (question 4, tiles): Given Q3 2026 and all counties, when Screen 4 loads, then HY-VEE FAST AND FRESH #5 (7584) / URBANDALE shows +13.7% for Q2 2026 ($18,061.67 to $20,536.10) beside its -99.4%; NEWTON QUICKSTOP / NEWTON shows n/a (no Q1 2026 revenue); and the 20 listed stores net -$2,680.81 (growers +$434,336.78, shrinkers -$437,017.59), shown as "-0.4%; all Iowa stores +0.7% vs Q2 2026" (the 20 stores had $702,043.14 in Q2 2026; all stores went from $104,062,066.70 to $104,777,964.15).
 - **AC-20** (all questions): Given All available data, when any "vs prior year" tile loads, then it shows "n/a".
 - **AC-21** (question 1): Given Latest year and all counties, when Screen 1 loads, then a "Total revenue" tile shows $417,853,317, down $14,565,973 (-3.4%) from the prior year's $432,419,290, in place of the "Stores in selection" tile; with one county picked, it shows that county's totals.
+- **AC-22** (question 4): Given Q3 2026 and all counties, when Screen 4 loads, then a line under the dollars lost and added chart says that, counting every store, Iowa revenue rose 0.7% from Q2 2026; with a county or another quarter picked, it gives that selection's figure.
 
 ## Out of scope
 
