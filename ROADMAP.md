@@ -31,4 +31,4 @@ When the dashboard is finished, a Pitch Lead (or the Pitch Lead side-quest holde
 becomes a GitHub Issue labeled `phase-1` through `phase-6`, for the phase it
 belongs to, and each review adds one line below.
 
-<Filled in by /dashkit:review-dashboard: one line per review, "- YYYY-MM-DD: fixes in #n, #n".>
+- 2026-12-08: no fixes
