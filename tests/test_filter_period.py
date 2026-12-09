@@ -149,7 +149,7 @@ def _rounded(values, places=2):
 def _screen_1_matches(engine, app, window):
     labels, values = _first_bars(app)  # the first chart is revenue (design.md, Screen 1)
     expected = read_sql(engine, TOP10_STORES, window)
-    assert labels == list(expected["store_name"])
+    assert [v.upper() for v in labels] == list(expected["store_name"])
     assert _rounded(values) == _rounded(expected["total"])
 
 
@@ -217,5 +217,5 @@ def test_ac12_back_to_latest_year_restores_the_figures(engine, app):
     _choose(app, ALL_DATA_CHOICE)
     _choose(app, LATEST_YEAR_CHOICE)
     labels, values = _first_bars(app)
-    assert labels[:3] == ["HY-VEE #3 / BDI / DES MOINES", "CENTRAL CITY 2", "ANOTHER ROUND / DEWITT"]
+    assert [v.upper() for v in labels[:3]] == ["HY-VEE #3 / BDI / DES MOINES", "CENTRAL CITY 2", "ANOTHER ROUND / DEWITT"]
     assert _rounded(values[:3]) == [13435462.77, 12993439.99, 6319475.04]

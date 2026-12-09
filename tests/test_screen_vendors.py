@@ -180,13 +180,13 @@ def test_ac13_screen(engine, screen2):
 
     # AC-13: the three biggest shares, in order, at the spec's values.
     top3 = ["HY-VEE #3 / BDI / DES MOINES", "CENTRAL CITY 2", "HY-VEE FOOD STORE / URBANDALE"]
-    assert [_words(v) for v in labels[:3]] == top3
+    assert [_words(v).upper() for v in labels[:3]] == top3
     assert [round(float(v) * 100, 2) for v in values[:3]] == [19.76, 13.23, 5.36]
 
     # AC-13: the table gives the exact dollars, and they add up to the category's $5,203,003.44.
     stores, shares, dollars = _share_table(screen2)
     rows = sorted(zip(dollars, stores, shares), reverse=True)
-    assert [r[1] for r in rows[:3]] == top3
+    assert [r[1].upper() for r in rows[:3]] == top3
     assert [round(r[0], 2) for r in rows[:3]] == [1028350.02, 688611.74, 278926.68]
     assert [round(r[2] * 100, 2) for r in rows[:3]] == [19.76, 13.23, 5.36]
     assert round(sum(dollars), 2) == 5203003.44

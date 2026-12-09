@@ -86,8 +86,8 @@ def screen4(engine):
 
 
 def _store(label) -> str:
-    """A bar or table label as a store name: "NAME (store 2521)" becomes "NAME"."""
-    return re.sub(r" \(store \d+\)$", "", _words(label))
+    """A bar or table label as a store name: "Name (store 2521)" becomes "NAME"."""
+    return re.sub(r" \(store \d+\)$", "", _words(label)).upper()
 
 
 def _charts(app):

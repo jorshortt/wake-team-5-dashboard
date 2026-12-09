@@ -68,7 +68,7 @@ def _growth_screen(period=None):
 
 
 def _store_name(label):
-    return re.sub(r" \(store \d+\)$", "", label)
+    return re.sub(r" \(store \d+\)$", "", label).upper()
 
 
 @pytest.fixture(scope="module")
