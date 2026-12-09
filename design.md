@@ -143,7 +143,12 @@ The drawings below show each screen as first built.
 
 ## Make it yours
 
-<What your team made its own, and why, in a few sentences, in your own words. Written at the end of /dashkit:make-it-yours.>
+We gave the dashboard our own logo, with a font to match. We also changed the
+colors to cream and lavender to give it a more tasteful, "winery" kind of feel.
+We shortened the numbers so they're easy to read: instead of all the extra
+digits, it just reads "$13.4M". We also wanted to emphasize the underlying point
+on the cover, so we added the logo and titled it with who Mr. Martin should
+contact.
 
 ---
 
